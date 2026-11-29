@@ -323,7 +323,7 @@ SPECS = {
     'runicjuggernaut': lambda: construct(['#1a1e1a', '#2e362e', '#4a564a', '#6e7c6e', '#a0b0a0'], '#40ff90', 'runic'),
     'stormgiant': lambda: giant('storm', 'blue', beard=['#c0c8e8', '#dce2f8', '#f0f4ff', '#ffffff'], weapon='lightning', eyes='#ffffff', armor=['#1a2040', '#2e3870', '#4a58a0', '#7080d0']),
     'hollowking': lambda: horror('hollowking'),
-    'bonedragon': lambda: elder_dragon(['#2a2820', '#4a4638', '#7a7462', '#aaa290', '#d8d0bc'], ['#4a4638', '#7a7462', '#aaa290', '#d8d0bc'], ['#14120e', '#242018', '#3a3428', '#524a3a'], ['#1a1a14', '#3a3a30', '#5a5a4a', '#7a7a66'], '#60ff90', horns=2, bone=True),
+    'gravewyrm': lambda: elder_dragon(['#2a2820', '#4a4638', '#7a7462', '#aaa290', '#d8d0bc'], ['#4a4638', '#7a7462', '#aaa290', '#d8d0bc'], ['#14120e', '#242018', '#3a3428', '#524a3a'], ['#1a1a14', '#3a3a30', '#5a5a4a', '#7a7a66'], '#60ff90', horns=2, bone=True),
     'abyssalwarlord': lambda: demon('abyss', wings=['#020210', '#06061e', '#0c0e34', '#16184e'], horns='many', eyes='#40e0ff', weapon='blade', armor=IRON, crown=True),
     'titanwarden': lambda: giant('titan', 'gold', crown=True, beard=['#c8b070', '#e0cc90', '#f4e8b8', '#ffffff'], weapon='sword', eyes='#ffffff', armor=['#4a3a10', '#8a6c1c', '#c8a030', '#f0d060'], glow=[(16, 20), (32, 20), (24, 26)]),
     'hungeringdark': lambda: horror('hungeringdark'),
@@ -333,7 +333,7 @@ if __name__ == '__main__':
     out, imgs = {}, []
     for k, f in SPECS.items():
         pxlib.FLAT['on'] = False  # dragons.py switches the flat look on; keep the rest shaded
-        if 'dragon' in k:
+        if k in ('elderfiredragon', 'voiddragon', 'stormdragon', 'gravewyrm'):  # the elder dragons use the flat dragon style
             pxlib.FLAT['on'] = True
         im = f().render()
         imgs.append(im)
