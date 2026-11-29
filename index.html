@@ -781,6 +781,10 @@ svg[shape-rendering]{display:block}
 .prefs .linkbtn{align-self:flex-start}
 .waywarn .tipk{color:var(--rare)}
 .waywarn .lead{margin-top:8px}
+.savebtns{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.savetext{width:100%;margin-top:8px;font:16px/1.2 'VT323',monospace;background:var(--panel2);color:var(--ink);border:2px solid var(--frame);padding:6px;resize:vertical}
+.filebtn{position:relative;overflow:hidden;text-align:center}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 /* ===== Tutorial tips ===== */
 .tip{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(6,5,9,.45)}
 .tipbox{width:100%;max-width:460px;background:#16151e;border:3px solid #f2c444;box-shadow:0 0 0 3px #16151e,0 0 0 5px #5a5446;padding:12px 14px;margin-bottom:8px;color:#ebe2cc}
@@ -1912,7 +1916,8 @@ function newGame(){
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
-  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 2 && d.hero) { S = d; S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; }); if(S.stones && Object.keys(S.stones).length) S.wallFound = true; { const b = S.hero.belt || []; S.hero.scrolls = S.hero.scrolls || []; for(const it of b.filter(x => IBASE[x.base].kind==='scroll')){ b.splice(b.indexOf(it),1); S.hero.scrolls.push(it); } packUp();
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 2 && d.hero) { S = d; S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; });
+        for(const b of Object.keys(S.quests||{})) S.quests[b] = S.quests[b].map(q => q.qv === 2 || questReady(q) ? q : genQuest(b, q.diff)); if(S.stones && Object.keys(S.stones).length) S.wallFound = true; { const b = S.hero.belt || []; S.hero.scrolls = S.hero.scrolls || []; for(const it of b.filter(x => IBASE[x.base].kind==='scroll')){ b.splice(b.indexOf(it),1); S.hero.scrolls.push(it); } packUp();
         for(const it of S.hero.bag.filter(isPotion)){ S.hero.bag.splice(S.hero.bag.indexOf(it),1); const room = packCap('belt') - packCount('belt'), q = it.qty||1;
           if(q <= room) addToBag(it); else { if(room > 0) addToBag(Object.assign({}, it, {uid:uid(), qty:room})); S.stash.push(Object.assign(it, {qty:q-Math.max(0,room)})); } } } if(S.run && (!S.run.floor || !S.run.floor.rooms)) S.run = null; if(!S.hero.attr){ S.hero.attr = {str:0,dex:0,vit:0,int:0,lck:0}; S.hero.points = POINTS_PER_LEVEL*(S.hero.lvl-1); } return true; } } }catch(e){}
   return false;
@@ -2104,9 +2109,9 @@ function rollRarity(level){
    (counting no deeper than the deepest home floor, 12), its chance to appear falls by 45% a floor,
    down to a small floor so an old foe still turns up now and then. */
 const DEEPEST_HOME = Math.max(...Object.values(MONSTERS).map(m => m.min));
-function spawnWeight(k, depth){
+function spawnWeight(k, depth, noQuest){
   const b = MONSTERS[k], gap = Math.min(depth, DEEPEST_HOME) - b.min;
-  return (b.w ?? 1) * (gap <= 3 ? 1 : Math.max(.008, Math.pow(.55, gap - 3)));
+  return (b.w ?? 1) * (gap <= 3 ? 1 : Math.max(.008, Math.pow(.55, gap - 3))) * (noQuest ? 1 : questBoost(k));
 }
 function genMonster(depth, champion, opts={}){
   let pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].min <= depth);
@@ -2261,7 +2266,8 @@ const QUEST_GIVERS = ['shop','yard','temple','apothecary','smithy','bank','carto
 const MATS = {
   silk:{name:'Spider Silk', fams:['spider']}, venom:{name:'Venom Sac', fams:['serpent']}, spore:{name:'Spore Cap', fams:['fungus']}, gel:{name:'Slime Gel', fams:['ooze']},
   tail:{name:'Rat Tail', fams:['rodent']}, stinger:{name:'Stinger', fams:['flyer']}, chitin:{name:'Chitin Plate', fams:['insect','ant','crawler']},
-  bone:{name:'Bone Dust', fams:['undead']}, ecto:{name:'Ectoplasm', fams:['spirit']}, scale:{name:'Dragon Scale', fams:['dragon']}, core:{name:'Golem Core', fams:['construct','aberration']},
+  bone:{name:'Bone Dust', fams:['undead']}, ecto:{name:'Ectoplasm', fams:['spirit']},
+  tooth:{name:'Giant’s Tooth', plural:'Giant’s Teeth', fams:['giant']}, brimstone:{name:'Brimstone', plural:'lumps of Brimstone', fams:['demon']}, shard:{name:'Elemental Shard', fams:['elemental']}, ichor:{name:'Void Ichor', plural:'vials of Void Ichor', fams:['horror']}, scale:{name:'Dragon Scale', fams:['dragon']}, core:{name:'Golem Core', fams:['construct','aberration']},
   pelt:{name:'Thick Pelt', fams:['beast','bear','beastfolk']}, ear:{name:'Goblin Ear', fams:['goblinoid']}, tusk:{name:'Orc Tusk', fams:['orc']},
   sigil:{name:'Dark Sigil', fams:['caster','cleric']}, insignia:{name:'Steel Insignia', fams:['warrior','archer','outlaw','humanoid']}
 };
@@ -2270,23 +2276,65 @@ function matFor(fam){ return Object.keys(MATS).find(k => MATS[k].fams.includes(f
 /* ---------- quests ---------- */
 const DIFF = {easy:{n:'Easy', gold:400, rep:1}, medium:{n:'Medium', gold:1500, rep:2}, hard:{n:'Hard', gold:5000, rep:4}};
 function monsterPool(maxMin, filter){ return Object.keys(MONSTERS).filter(k => MONSTERS[k].min <= maxMin && (MONSTERS[k].w ?? 1) >= .3 && filter(MONSTERS[k], k)); }
+/* Quests are built around where you actually play (your level, up to your deepest floor): targets are monsters
+   that really spawn there, and counts are sized so an easy quest takes about 15 fights, medium 35 and hard 70. */
+const QUEST_FIGHTS = {easy:15, medium:35, hard:70};
+const QUEST_MATS = {
+  shop:['pelt','silk','tail','ear','sigil','tooth','core'],
+  apothecary:['silk','venom','spore','tail','stinger','ecto','gel','brimstone','ichor'],
+  smithy:['chitin','insignia','tusk','pelt','scale','core','shard','tooth']
+};
+function questDepth(){ return Math.max(1, Math.min(S.hero.lvl, Math.max(S.hero.deepest||1, 1))); }
+function spawnShare(d){
+  const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].min <= d), w = pool.map(k => spawnWeight(k, d, true)), t = w.reduce((a,b)=>a+b, 0), P = {};
+  pool.forEach((k,i) => P[k] = w[i]/t); return P;
+}
+const boosted = (p, x) => x*p/(1 + (x-1)*p);   // a target's share once a quest makes it x times as common
 function genQuest(b, diff){
-  const lim = {easy:2, medium:5, hard:9}[diff];
-  const n = (e, m, hd) => ({easy:e, medium:m, hard:hd})[diff];
-  const killBase = (filter, counts) => { const k = pick(monsterPool(lim, filter)); return {kind:'kill', target:k, need:counts, label:`Slay ${counts} ${plural(MONSTERS[k].name)}`}; };
-  const killFam = (fams, name, counts) => ({kind:'killfam', target:fams, need:counts, label:`Slay ${counts} ${name}`});
-  const gather = (mats, counts) => { const m = pick(mats); return {kind:'gather', target:m, need:counts, label:`Bring back ${counts} ${MATS[m].name}${counts===1?'':'s'}`}; };
+  const d = questDepth(), P = spawnShare(d), F = QUEST_FIGHTS[diff];
+  const famShare = fams => Object.entries(P).filter(([k]) => fams.includes(MONSTERS[k].fam)).reduce((a,[,v]) => a+v, 0);
+  const killBase = (filter, fallback) => {
+    const c = Object.keys(P).filter(k => filter(MONSTERS[k]) && P[k] >= .015);
+    if(!c.length) return fallback();
+    const k = weighted(c.map(k => ({k, w:P[k]*P[k]}))).k, need = Math.max(2, Math.round(F*boosted(P[k], 3)));   // favour common monsters
+    return {kind:'kill', target:k, need, label:`Slay ${need} ${plural(MONSTERS[k].name)}`};
+  };
+  const killFam = (fams, name) => { const need = Math.max(3, Math.round(F*boosted(famShare(fams), 2))); return {kind:'killfam', target:fams, need, label:`Slay ${need} ${name}`}; };
+  const gather = (mats, fallback) => {
+    const c = mats.filter(m => famShare(MATS[m].fams) >= .03);
+    if(!c.length) return fallback();
+    const m = weighted(c.map(m => ({m, w:famShare(MATS[m].fams)}))).m, need = Math.max(2, Math.round(F*boosted(famShare(MATS[m].fams), 2)*.5));
+    return {kind:'gather', target:m, need, label:`Bring back ${need} ${need===1 ? MATS[m].name : (MATS[m].plural || MATS[m].name+'s')}`};
+  };
+  const goldRun = () => { let g = 0; for(const [k,v] of Object.entries(P)) g += v*monStats({base:k, lvl:d, pre:null, suf:null}).gold;
+    const need = Math.max(100, Math.round(g*{easy:8, medium:18, hard:32}[diff]/50)*50); return {kind:'gold', need, label:`Come back from one run with ${need} gold earned`}; };
+  const anyKill = () => killBase(() => true, () => killFam(Object.keys(FAMILY), 'monsters'));
+  const deepest = Math.max(1, S.hero.deepest||1);
   let q;
   switch(b){
-    case 'yard': q = Math.random() < .6 ? killBase(x => x.type==='humanoid' || ['beast','beastfolk','rodent'].includes(x.fam), n(12,40,120)) : killFam(['orc','goblinoid'], 'orcs and goblins', n(15,50,150)); break;
-    case 'temple': q = Math.random() < .5 ? killBase(x => x.fam==='undead' || x.fam==='spirit', n(10,40,250)) : killFam(['undead','spirit'], 'undead or spirits', n(15,60,200)); break;
-    case 'apothecary': q = gather(['silk','venom','spore','tail','stinger','ecto','gel'], n(5,15,40)); break;
-    case 'smithy': q = diff==='hard' ? gather(['scale','core'], 8) : gather(['chitin','insignia','tusk','pelt'], n(6,18,0)); break;
-    case 'shop': q = diff==='hard' ? gather(['scale','sigil','core'], 6) : Math.random() < .5 ? gather(['pelt','silk','tail','ear'], n(4,12,0)) : {kind:'gold', need:n(400,1800,0), label:`Come back from one run with ${n(400,1800,0)} gold earned`}; break;
-    case 'bank': q = {kind:'gold', need:n(600,2500,8000), label:`Come back from one run with ${n(600,2500,8000)} gold earned`}; break;
-    case 'cartographer': q = Math.random() < .5 ? {kind:'depth', need:n(4,8,12), label:`Reach floor ${n(4,8,12)} and make it back alive`} : {kind:'rooms', need:n(40,150,400), label:`Explore ${n(40,150,400)} rooms`}; break;
+    case 'yard': q = Math.random() < .6 ? killBase(x => x.type==='humanoid' || ['beast','beastfolk','rodent','giant','orc','goblinoid'].includes(x.fam), anyKill)
+                    : famShare(['orc','goblinoid','giant']) >= .04 ? killFam(['orc','goblinoid','giant'], 'orcs, goblins or giants') : anyKill(); break;
+    case 'temple': { const unholy = ['undead','spirit','demon','horror'];
+      q = famShare(unholy) < .04 ? anyKill() : Math.random() < .5 ? killBase(x => unholy.includes(x.fam), anyKill) : killFam(unholy, 'undead, spirits, demons or horrors'); break; }
+    case 'apothecary': q = gather(QUEST_MATS.apothecary, anyKill); break;
+    case 'smithy': q = gather(QUEST_MATS.smithy, anyKill); break;
+    case 'shop': q = Math.random() < .5 ? gather(QUEST_MATS.shop, goldRun) : goldRun(); break;
+    case 'bank': q = goldRun(); break;
+    case 'cartographer': q = Math.random() < .5 ? (() => { const f = deepest + {easy:0, medium:2, hard:4}[diff]; return {kind:'depth', need:f, label:`Reach floor ${f} and make it back alive`}; })()
+                                               : (() => { const r = {easy:25, medium:60, hard:120}[diff]; return {kind:'rooms', need:r, label:`Explore ${r} rooms`}; })(); break;
   }
-  return Object.assign(q, {id:uid(), b, diff, have:0, status:'offered'});
+  const gold = Math.round(DIFF[diff].gold * (1 + .15*(S.hero.lvl-1)) / 10) * 10;   // rewards grow with your level
+  return Object.assign(q, {id:uid(), b, diff, have:0, status:'offered', gold, qv:2});
+}
+/* while a quest is active, what it needs turns up more often */
+function questBoost(k){
+  if(!S || !S.quests) return 1;
+  const q = activeQuests()[0]; if(!q) return 1;
+  const fam = MONSTERS[k].fam;
+  if(q.kind==='kill') return q.target===k ? 3 : 1;
+  if(q.kind==='killfam') return q.target.includes(fam) ? 2 : 1;
+  if(q.kind==='gather') return MATS[q.target].fams.includes(fam) ? 2 : 1;
+  return 1;
 }
 function plural(n){ return /(s|x|sh|ch)$/i.test(n) ? n+'es' : /y$/i.test(n) && !/[aeiou]y$/i.test(n) ? n.slice(0,-1)+'ies' : n.endsWith('f') ? n.slice(0,-1)+'ves' : n+'s'; }
 function board(b){
@@ -2385,7 +2433,7 @@ function trackKill(m){
     // quest materials only drop while you're on a quest that asks for them
     const want = activeQuests().find(q => q.kind==='gather');
     const mat = want && MATS[want.target].fams.includes(MONSTERS[m.base].fam) ? want.target : null;
-    if(mat && Math.random() < (m.champion ? 1 : m.rarity==='rare' ? .6 : .35)){ t.mats[mat] = (t.mats[mat]||0) + 1; return mat; } }
+    if(mat && Math.random() < (m.champion ? 1 : m.rarity==='rare' ? .75 : .5)){ t.mats[mat] = (t.mats[mat]||0) + 1; return mat; } }
   return null;
 }
 
@@ -2404,7 +2452,7 @@ function questRow(q){
     : questReady(q) ? `<button class="btn sm equipnow" data-act="turnIn" data-arg="${q.b}|${q.id}">Turn in</button>`
     : `<button class="btn sm" data-act="dropQuest" data-arg="${q.b}|${q.id}">Abandon</button>`;
   return `<div class="row upg quest ${q.diff}"><div class="upgtext"><span class="qd">${D.n}</span> <span class="nm">${q.label}</span>
-    <br><span class="sub">Reward: <span class="price"><span class="coin"></span>${D.gold}</span> and ${D.rep} reputation</span>
+    <br><span class="sub">Reward: <span class="price"><span class="coin"></span>${q.gold || D.gold}</span> and ${D.rep} reputation</span>
     ${q.kind==='gather' && q.status==='offered' ? (() => { const have = (S.mats||{})[q.target]||0; return `<br><span class="sub qhave ${have >= q.need ? 'up' : ''}">You have ${have} of ${q.need}${have >= q.need ? '. Ready to turn in as soon as you accept.' : ''}</span>`; })() : ''}
     ${q.status==='active' ? `<div class="qbar"><i style="width:${pct}%"></i><span>${prog}/${q.need}</span></div>` : ''}</div>${btn}</div>`;
 }
@@ -3454,7 +3502,9 @@ function genFloor(depth){
   const monOpts = {fams: fl.pre==='haunted' && Math.random() < .8 ? ['undead','spirit'] : null, lvl: (fl.pre==='ancient' ? 1 : 0) + (fl.doom ? 2 : 0) + (hasDoom(fl,'teeming') ? 3 : 0), cursed: hasDoom(fl,'cursed'), lightless: hasDoom(fl,'lightless'), starving: hasDoom(fl,'starving')};
   if(depth % 3 === 0 || doomFloor(depth)){ if(gate && gate !== start) set(gate, 'mon', {m:genMonster(depth, true, monOpts)}); }
   for(let i=0; i<2 + (fl.suf==='riches' ? 2 : 0); i++) set(leaves()[0] || free()[0], 'chest');
-  for(let i=0; i<1 + (fl.suf==='traps' ? 3 : 0); i++) set(free()[0], 'trap');
+  // traps go only where there's a way onward: a trap in a dead end guards nothing
+  const through = () => shuffle(keys.filter(k => fl.rooms[k].t === 'empty' && neighbors(fl,k).length >= 2));
+  for(let i=0; i<1 + (fl.suf==='traps' ? 3 : 0); i++){ const k = through()[0]; if(k) set(k, 'trap'); }
   const dark = hasDoom(fl,'lightless') || hasDoom(fl,'starving');
   if(!dark && (fl.suf==='rest' || Math.random() < .45)) set(leaves()[0] || free()[0], 'fire');
   if(!dark && (fl.suf==='rest' || Math.random() < .35)) set(leaves()[0] || free()[0], 'shrine');
@@ -4388,8 +4438,8 @@ const ACT = {
   dropQuest: a => { const [b,id] = a.split('|'); const qs = board(b), i = qs.findIndex(x => x.id===id); if(i < 0) return; qs[i] = genQuest(b, qs[i].diff); save(); render(); },
   turnIn: a => { const [b,id] = a.split('|'); const qs = board(b), i = qs.findIndex(x => x.id===id), q = qs[i]; if(!q || !questReady(q)) return;
     if(q.kind==='gather') S.mats[q.target] -= q.need;
-    const D = DIFF[q.diff]; S.hero.gold += D.gold; S.rep = S.rep || {}; S.rep[b] = (S.rep[b]||0) + D.rep; stats().quests++;
-    qs[i] = genQuest(b, q.diff); toast(`Quest complete! +${D.gold} gold and +${D.rep} reputation.`); save(); render(); if(sheetKind==='notice') openSheet(noticeSheet(),'notice'); },
+    const D = DIFF[q.diff], g = q.gold || D.gold; S.hero.gold += g; S.rep = S.rep || {}; S.rep[b] = (S.rep[b]||0) + D.rep; stats().quests++;
+    qs[i] = genQuest(b, q.diff); toast(`Quest complete! +${g} gold and +${D.rep} reputation.`); save(); render(); if(sheetKind==='notice') openSheet(noticeSheet(),'notice'); },
   buyRemedy: a => { const [base,lv,pre,suf] = a.split('|'); const it = mk(base, +lv, pre||null, suf||null), p = itemValue(it);
     if(S.hero.gold < p) return; if(!roomFor(it)) return toast(isPotion(it) ? potionFullMsg() : 'No room for it.'); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
   reforge: a => { const [id,w] = a.split('|'); reforge(id, w); },
@@ -4397,6 +4447,14 @@ const ACT = {
   rumor: () => toast(pick(RUMORS)),
   tipsAgain: () => { S.tips = {}; S.tipsOff = false; save(); toast('Tips will show again as you play.'); if(sheetKind==='prefs') openSheet(prefsSheet(), 'prefs'); },
   prefs: () => openSheet(prefsSheet(), 'prefs'),
+  saveDownload: () => { save(); const blob = new Blob([JSON.stringify({game:'affix-deep', exported:new Date().toISOString(), save:S}, null, 1)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `affix-deep-save-lv${S.hero.lvl}-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Save file downloaded.'); },
+  saveCopy: () => { save(); const code = saveCode();
+    const fallback = () => openSheet(`<div class="grab"></div><h3 class="sheet-title">Your save code</h3><p class="sub" style="margin-top:6px">Copy all of this and keep it somewhere safe. Paste it into Load a save on any browser to carry on.</p><textarea class="savetext" rows="8" readonly onclick="this.select()">${code}</textarea><div class="sheet-actions"><button class="btn" data-act="prefs">Back</button></div>`, 'prefs');
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(() => toast('Save code copied.'), fallback); else fallback(); },
+  saveLoadAsk: () => openSheet(loadSaveSheet(), 'prefs'),
+  saveLoad: () => { const t = $('#saveText'); applySave(t ? t.value : ''); },
   prefSwap: () => { setPref('autoSwap', !pref('autoSwap')); openSheet(prefsSheet(), 'prefs'); },
   prefMusic: () => { Music.toggle(); syncMusicBtn(); openSheet(prefsSheet(), 'prefs'); },
   prefTips: () => { S.tipsOff = !S.tipsOff; save(); openSheet(prefsSheet(), 'prefs'); },
@@ -4851,8 +4909,43 @@ function prefsSheet(){
     ${toggleRow('prefMusic', Music.on, 'Music', 'Music in town, in each building, in the dungeon and in fights.')}
     ${toggleRow('prefTips', !S.tipsOff, 'Tutorial tips', 'Short tips the first time you reach each part of the game.')}
     <button class="linkbtn" data-act="tipsAgain">Show every tip again</button>
+    <h3 class="section-h">Your save</h3>
+    <p class="sub">Take your progress to another browser or device, keep a backup, or send it along to help fix a problem.</p>
+    <div class="savebtns"><button class="btn" data-act="saveDownload">Download save file</button><button class="btn" data-act="saveCopy">Copy save code</button><button class="btn" data-act="saveLoadAsk">Load a save…</button></div>
   </div><div class="sheet-actions"><button class="btn" data-act="closeSheet">Close</button></div>`;
 }
+/* ============ save export and import ============ */
+function saveCode(){ return btoa(unescape(encodeURIComponent(JSON.stringify({game:'affix-deep', exported:new Date().toISOString(), save:S})))); }
+function readSave(text){
+  text = (text||'').trim(); if(!text) throw new Error('empty');
+  let d;
+  try{ d = JSON.parse(text); }catch(e){ d = JSON.parse(decodeURIComponent(escape(atob(text.replace(/\s+/g,''))))); }
+  const sv = d && d.game === 'affix-deep' ? d.save : d;
+  if(!sv || sv.v !== 2 || !sv.hero) throw new Error('not a save');
+  return sv;
+}
+function saveSummary(sv){ return `Level ${sv.hero.lvl}, deepest floor ${sv.hero.deepest||1}, ${sv.hero.gold} gold`; }
+function loadSaveSheet(){
+  return `<div class="grab"></div><h3 class="sheet-title">Load a save</h3>
+    <p class="lead" style="margin-top:6px">Pick a save file, or paste a save code. <b class="down">This replaces your current character</b> (${saveSummary(S)}).</p>
+    <div class="stack"><label class="btn filebtn">Choose a save file<input type="file" id="saveFile" accept=".json,application/json,text/plain"></label></div>
+    <textarea id="saveText" class="savetext" placeholder="…or paste a save code here" rows="4"></textarea>
+    <p class="sub down" id="saveErr"></p>
+    <div class="sheet-actions"><button class="btn" data-act="prefs">Back</button><button class="btn primary" data-act="saveLoad">Load this save</button></div>`;
+}
+function applySave(text){
+  let sv;
+  try{ sv = readSave(text); }catch(e){ const er = $('#saveErr'); if(er) er.textContent = 'That doesn’t look like an Affix Deep save.'; return; }
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); }catch(e){ const er = $('#saveErr'); if(er) er.textContent = 'This browser wouldn’t store the save.'; return; }
+  location.reload();
+}
+document.addEventListener('change', e => {
+  if(e.target.id !== 'saveFile' || !e.target.files[0]) return;
+  const f = e.target.files[0], rd = new FileReader();
+  rd.onload = () => { const t = $('#saveText'); if(t) t.value = rd.result; let sv = null; try{ sv = readSave(rd.result); }catch(err){}
+    const er = $('#saveErr'); if(er){ er.className = sv ? 'sub up' : 'sub down'; er.textContent = sv ? `Found: ${saveSummary(sv)}. Tap Load this save.` : 'That file isn’t an Affix Deep save.'; } };
+  rd.readAsText(f);
+});
 /* ============ boot ============ */
 const hadOldSave = (() => { try{ return !localStorage.getItem(SAVE_KEY) && !!localStorage.getItem('affix-deep-v1'); }catch(e){ return false; } })();
 if(!load()) newGame();
