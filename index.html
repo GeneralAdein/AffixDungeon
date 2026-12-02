@@ -1408,7 +1408,7 @@ const ABIL = {
   pin:{name:'Pinning Shot',min:2,desc:'An arrow for full damage that slows you for 2 turns.'},
   smite:{name:'Smite',min:1,desc:'Holy force for 140% damage that ignores your armor.'},
   holylight:{name:'Holy Light',min:2,desc:'A blinding flash: your attacks often miss for 2 turns.'},
-  breath:{name:'Breath Weapon',min:1,desc:'Breathes for 160% damage that ignores your armor, plus an effect by dragon type.'},
+  breath:{name:'Dragon’s Breath',min:1,desc:'Breathes for 160% damage that ignores your armor, plus an effect by dragon type.'},
   claws:{name:'Rending Claws',min:1,desc:'Two claw swipes at 75% damage.'},
   tailsweep:{name:'Tail Sweep',min:3,desc:'A crushing tail for 120% damage that slows you for 2 turns.'},
   wingbuffet:{name:'Wing Buffet',min:3,desc:'A blast of wind for 80% damage that blinds you for 2 turns.'},
@@ -1423,6 +1423,9 @@ const ABIL = {
   storm:{name:'Storm',min:1,desc:'Lightning for 120% damage that ignores your armor and blinds you for 2 turns.'},
   gaze:{name:'Gaze',min:1,desc:'It looks at you: 80% damage that ignores your armor, and you’re weakened and slowed for 2 turns.'}
 };
+/* each dragon's breath is named for its element */
+const BREATH_NAME = {fire:'Firestorm', frost:'Frost Gale', lightning:'Thunderbolt', poison:'Venom Cloud', acid:'Acid Torrent', shadow:'Shadowflame', holy:'Radiant Blaze', necro:'Grave Rot'};
+function abilName(id, m){ return id==='breath' && m ? (BREATH_NAME[MONSTERS[m.base].el] || BREATH_NAME.fire) : ABIL[id].name; }
 const BREATH = {fire:['burn','You’re burning.'],frost:['slow','You’re slowed.'],lightning:['blind','You’re blinded.'],poison:['poison','You’re poisoned.'],acid:['corrode','Your armor corrodes.'],shadow:['weak','Your attacks weaken.'],holy:['blind','You’re blinded.'],necro:['poison','Your flesh rots.']};
 /* Species traits: built into a monster type, on top of any prefix or suffix it rolls. */
 const TRAITS = {
@@ -1875,10 +1878,15 @@ function potionRoom(it){
   const w = potionWorth(it);
   return packList('belt').filter(x => stackKey(x)!==stackKey(it) && potionWorth(x) < w).reduce((a,x) => a + (x.qty||1), 0) >= need;
 }
+const isScroll = it => IBASE[it.base].kind==='scroll';
+const isPacked = it => isPotion(it) || isScroll(it);   // potions and scrolls never use inventory space
+function scrollRoom(it){ return packCount('scrolls') + (it.qty||1) <= packCap('scrolls'); }
+function packFullMsg(it){ return isScroll(it) ? 'Your scroll bag is full. Read or drop a scroll first, or buy a bigger Scroll Case at the Apothecary.' : potionFullMsg(); }
 function potionFullMsg(){ return pref('autoSwap') ? 'Your potion bag is full of potions at least as good as this one.' : 'Your potion bag is full. Drink or drop a potion first, or turn on auto-swap in Preferences.'; }
 function roomFor(it){
   const h = S.hero;
   if(isPotion(it)) return potionRoom(it);
+  if(isScroll(it)) return scrollRoom(it);
   if(isConsumable(it)){
     const k = packKey(it); if(packCount(k) + (it.qty||1) <= packCap(k)) return true;
     if(h.bag.some(x => isConsumable(x) && stackKey(x)===stackKey(it) && (x.qty||1) + (it.qty||1) <= STACK_MAX)) return true;
@@ -1900,6 +1908,12 @@ function addToBag(it){
     const s = L.find(x => stackKey(x)===stackKey(it)); if(s) s.qty = (s.qty||1) + it.qty; else L.push(it);
     const names = Object.entries(left).map(([n,c]) => `${c > 1 ? c+' ' : ''}${n}`);
     if(names.length) setTimeout(() => toast(`Potion bag full: left behind ${names.join(' and ')} to make room.`), 0);
+    return true;
+  }
+  if(isScroll(it)){
+    it.qty = it.qty || 1;
+    if(!scrollRoom(it)) return false;
+    const L = packList('scrolls'), s = L.find(x => stackKey(x)===stackKey(it)); if(s) s.qty = (s.qty||1) + it.qty; else L.push(it);
     return true;
   }
   if(isConsumable(it)){
@@ -1925,7 +1939,7 @@ function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(
 function load(){
   try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 2 && d.hero) { S = d; S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; });
         for(const b of Object.keys(S.quests||{})) S.quests[b] = S.quests[b].map(q => q.qv === 2 || questReady(q) ? q : genQuest(b, q.diff)); if(S.stones && Object.keys(S.stones).length) S.wallFound = true; { const b = S.hero.belt || []; S.hero.scrolls = S.hero.scrolls || []; for(const it of b.filter(x => IBASE[x.base].kind==='scroll')){ b.splice(b.indexOf(it),1); S.hero.scrolls.push(it); } packUp();
-        for(const it of S.hero.bag.filter(isPotion)){ S.hero.bag.splice(S.hero.bag.indexOf(it),1); const room = packCap('belt') - packCount('belt'), q = it.qty||1;
+        for(const it of S.hero.bag.filter(isPacked)){ S.hero.bag.splice(S.hero.bag.indexOf(it),1); const pk = isScroll(it) ? 'scrolls' : 'belt', room = packCap(pk) - packCount(pk), q = it.qty||1;
           if(q <= room) addToBag(it); else { if(room > 0) addToBag(Object.assign({}, it, {uid:uid(), qty:room})); S.stash.push(Object.assign(it, {qty:q-Math.max(0,room)})); } } } if(S.run && (!S.run.floor || !S.run.floor.rooms)) S.run = null; if(!S.hero.attr){ S.hero.attr = {str:0,dex:0,vit:0,int:0,lck:0}; S.hero.points = POINTS_PER_LEVEL*(S.hero.lvl-1); } return true; } } }catch(e){}
   return false;
 }
@@ -2419,7 +2433,7 @@ function bestiarySheet(){
 }
 function beastSheet(k){
   const b = MONSTERS[k], s = stats(), n = s.kills[k]||0, ma = mastery(k), tr = b.trait && TRAITS[b.trait], seen = (s.seen||{})[k] || {pre:[], suf:[]};
-  const abil = FAMILY[b.fam].abil.map(id => `<li><b>${ABIL[id].name}</b> (from level ${ABIL[id].min}). ${ABIL[id].desc}</li>`).join('');
+  const abil = FAMILY[b.fam].abil.map(id => `<li><b>${abilName(id, {base:k})}</b> (from level ${ABIL[id].min}). ${ABIL[id].desc}</li>`).join('');
   const pres = seen.pre.map(id => MPRE[id]).filter(Boolean), sufs = seen.suf.map(id => MSUF[id]).filter(Boolean);
   // green weakens the monster, red makes it more dangerous (weakening affixes also lower its experience)
   const weakens = a => !!(a.mul && a.mul.xp !== undefined && a.mul.xp < 1);
@@ -3251,7 +3265,7 @@ function monPanel(m, tags){
   if(isSpirit(m)) sec.push(`<div class="psec"><b class="trait">Incorporeal</b><ul><li class="down">Hard to hit</li><li class="up">Scrolls never miss</li><li class="up">Holy scrolls 2× dmg</li>${heroStats().magic ? '<li class="up">Your weapon halves its dodge</li>' : ''}</ul></div>`);
   if(m.pre) sec.push(`<div class="psec"><b class="afx">${MPRE[m.pre].name}</b><ul>${panelLines(MPRE[m.pre])}</ul></div>`);
   if(m.suf) sec.push(`<div class="psec"><b class="afx">${MSUF[m.suf].name}</b><ul>${panelLines(MSUF[m.suf])}</ul></div>`);
-  const abil = m.abilities.map(id => `<li data-abil="${id}"><b>${ABIL[id].name}</b> ${ABIL[id].desc}</li>`).join('');
+  const abil = m.abilities.map(id => `<li data-abil="${id}"><b>${abilName(id, m)}</b> ${ABIL[id].desc}</li>`).join('');
   return `<aside class="mpanel r-${m.rarity}" id="mpanel" aria-label="Monster stats">
     <h2 class="pname">${monNameHtml(m)}</h2>
     <div class="pmeta">${tags}<span>Lv ${m.lvl} ${FAMILY[b.fam].name}</span></div>
@@ -3299,7 +3313,7 @@ function monSheet(m){
   const ms = monStats(m), b = MONSTERS[m.base];
   const blocks = (m.pre ? affixBlock('Prefix', MPRE[m.pre], modLines(MPRE[m.pre], MLAB, MFLAG, monGood), m.rarity) : '') +
                  (m.suf ? affixBlock('Suffix', MSUF[m.suf], modLines(MSUF[m.suf], MLAB, MFLAG, monGood), m.rarity) : '');
-  const abil = m.abilities.map(id => `<div><b>${ABIL[id].name}</b><span>${ABIL[id].desc}</span></div>`).join('');
+  const abil = m.abilities.map(id => `<div><b>${abilName(id, m)}</b><span>${ABIL[id].desc}</span></div>`).join('');
   return `<div class="grab"></div>
     <div class="msheet-head r-${m.rarity}"><div class="mini-stage">${monArt(m,'',true)}</div>
       <div><h3 class="mname sm">${monNameHtml(m)}</h3><p class="sub">Level ${m.lvl} ${m.champion?'champion ':''}${m.rarity==='normal'?'':m.rarity+' '}${FAMILY[b.fam].name}</p></div></div>
@@ -4024,7 +4038,7 @@ function monDodge(m, ms){ const r = R(), d = Math.min(75, ms.dodge + (r && r.mb 
 /* when a monster uses an ability, its name flashes over the monster and its line lights up in the panel */
 function abilityCallout(id){
   const host = $('#monFloat');
-  if(host){ const el = document.createElement('span'); el.className = 'abilcall'; el.textContent = ABIL[id].name + '!'; host.appendChild(el); setTimeout(() => el.remove(), 1600); }
+  if(host){ const el = document.createElement('span'); el.className = 'abilcall'; el.textContent = abilName(id, R() && R().mon) + '!'; host.appendChild(el); setTimeout(() => el.remove(), 1600); }
   pulse($('#monWrap'), 'lunge', 340);
   const li = document.querySelector(`#mpanel [data-abil="${id}"]`); if(li) pulse(li, 'abilflash', 1500);
 }
@@ -4059,7 +4073,7 @@ function canUseAbility(id){
   }
 }
 function useAbility(id){
-  const r = R(), m = r.mon, ms = monStats(m), A = ABIL[id].name, who = cap(short(m));
+  const r = R(), m = r.mon, ms = monStats(m), A = abilName(id, m), who = cap(short(m));
   const say = t => log(`${who} uses <b>${A}</b>. ${t}`);
   abilityCallout(id);
   switch(id){
@@ -4357,7 +4371,7 @@ function drinkLoot(id){
 }
 function takeLoot(id){
   const r = R(); const f = r && findIn(r.loot, id); if(!f) return;
-  if(!roomFor(f.it)){ if(isPotion(f.it)){ toast(potionFullMsg()); openSheet(packSheet('potion'),'pack'); return; } toast('Your bag is full. Sell, drop or equip something to make room.'); openSheet(bagSheet(),'bag'); return; }
+  if(!roomFor(f.it)){ if(isPacked(f.it)){ toast(packFullMsg(f.it)); openSheet(packSheet(isScroll(f.it) ? 'scroll' : 'potion'),'pack'); return; } toast('Your bag is full. Sell, drop or equip something to make room.'); openSheet(bagSheet(),'bag'); return; }
   r.loot.splice(f.i,1); addToBag(f.it);
   toast(`Picked up ${itemName(f.it)}.`);
   save(); render();
@@ -4387,7 +4401,7 @@ const ACT = {
   drop: a => { const list = listOf(a); const f = findIn(list, a); if(!f) return; list.splice(f.i,1); toast(`Dropped ${itemName(f.it)}.`); save(); render(); openSheet(bagSheet(),'bag'); },
   take: a => takeLoot(a),
   drinkLoot: a => drinkLoot(a),
-  takeAll: () => { const r = R(); if(!r.loot.some(roomFor)){ if(r.loot.every(isPotion)){ toast(potionFullMsg()); openSheet(packSheet('potion'),'pack'); return; } toast('Your bag is full. Sell, drop or equip something to make room.'); openSheet(bagSheet(),'bag'); return; } let n = 0; for(const it of r.loot.slice()){ if(roomFor(it)){ r.loot.splice(r.loot.indexOf(it),1); addToBag(it); n++; } } if(!r.loot.length) r.tookAll = true; save(); closeSheet(); render(); if(r.loot.length){ if(r.loot.every(isPotion)){ toast(`Took ${n}. ${potionFullMsg()}`); } else { toast(`Took ${n}. Your bag is full now.`); openSheet(bagSheet(),'bag'); } } else toast(`Took ${n} item${n===1?'':'s'}.`); },
+  takeAll: () => { const r = R(); if(!r.loot.some(roomFor)){ if(r.loot.every(isPacked)){ toast(packFullMsg(r.loot[0])); openSheet(packSheet(isScroll(r.loot[0]) ? 'scroll' : 'potion'),'pack'); return; } toast('Your bag is full. Sell, drop or equip something to make room.'); openSheet(bagSheet(),'bag'); return; } let n = 0; for(const it of r.loot.slice()){ if(roomFor(it)){ r.loot.splice(r.loot.indexOf(it),1); addToBag(it); n++; } } if(!r.loot.length) r.tookAll = true; save(); closeSheet(); render(); if(r.loot.length){ if(r.loot.every(isPacked)){ toast(`Took ${n}. ${packFullMsg(r.loot[0])}`); } else { toast(`Took ${n}. Your bag is full now.`); openSheet(bagSheet(),'bag'); } } else toast(`Took ${n} item${n===1?'':'s'}.`); },
   next: () => nextStep(),
   descend: () => { const r = R(); if(moving) return;
     // leaving a 10th floor whose Waystone isn't set yet: remind them it only sets if they get home alive
@@ -4478,7 +4492,7 @@ const ACT = {
     const D = DIFF[q.diff], g = q.gold || D.gold; S.hero.gold += g; S.rep = S.rep || {}; S.rep[b] = (S.rep[b]||0) + D.rep; stats().quests++;
     qs[i] = genQuest(b, q.diff); toast(`Quest complete! +${g} gold and +${D.rep} reputation.`); save(); render(); if(sheetKind==='notice') openSheet(noticeSheet(),'notice'); },
   buyRemedy: a => { const [base,lv,pre,suf] = a.split('|'); const it = mk(base, +lv, pre||null, suf||null), p = itemValue(it);
-    if(S.hero.gold < p) return; if(!roomFor(it)) return toast(isPotion(it) ? potionFullMsg() : 'No room for it.'); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
+    if(S.hero.gold < p) return; if(!roomFor(it)) return toast(isPacked(it) ? packFullMsg(it) : 'No room for it.'); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
   reforge: a => { const [id,w] = a.split('|'); reforge(id, w); },
   townGo: a => townGo(a),
   rumor: () => toast(pick(RUMORS)),
