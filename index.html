@@ -793,6 +793,21 @@ svg[shape-rendering]{display:block}
 .walkfx{padding:6px 2px 2px}
 .walkfx .chips{margin:0}
 .walkfx .sub{margin-top:4px}
+/* ===== Quest guide and tracker ===== */
+.qwhere{background:none;border:0;padding:0 2px;color:var(--rare);text-decoration:underline;font-size:17px;cursor:pointer}
+.qguide-best{display:flex;flex-direction:column;gap:3px;margin-top:10px;padding:8px 10px;border:2px solid var(--rare);background:var(--panel)}
+.qguide-best b{font-weight:400}
+.qguide-best>b{font-family:'Pixelify Sans','VT323',monospace;font-weight:600;font-size:19px}
+.qguide-best span{font-size:18px;line-height:1.15;color:var(--muted)}
+.qguide{display:grid;gap:6px}
+.qgrow{display:flex;gap:10px;align-items:center;padding:4px 6px;background:var(--panel);border:2px solid var(--line)}
+.qgrow img{width:40px;height:40px;image-rendering:pixelated;flex:none}
+.qgrow b{font-weight:400}
+.qtrack{display:flex;align-items:center;gap:6px;width:calc(100% - 32px);margin:6px 16px 0;padding:4px 8px;background:var(--panel);border:2px solid var(--line);color:var(--ink);font-size:17px;text-align:left;white-space:nowrap;overflow:hidden}
+.qtrack b{font-weight:400}
+.qtrack .qtk{color:var(--rare);font-family:'Pixelify Sans','VT323',monospace;font-weight:600}
+.qtrack .qq{margin-left:auto;color:var(--muted)}
+.fpnotes li.quest b{color:#7ae89a}
 /* ===== Tutorial tips ===== */
 .tip{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(6,5,9,.45)}
 .tipbox{width:100%;max-width:460px;background:#16151e;border:3px solid #f2c444;box-shadow:0 0 0 3px #16151e,0 0 0 5px #5a5446;padding:12px 14px;margin-bottom:8px;color:#ebe2cc}
@@ -2474,7 +2489,7 @@ function questRow(q){
   const btn = q.status==='offered' ? (busy ? `<button class="btn sm qgo" data-act="go" data-arg="${busy.b}" title="Your current quest is from ${BUILDINGS[busy.b].name}">Quest at<br>${BUILDINGS[busy.b].name.replace('Training ','')} ›</button>` : `<button class="btn sm" data-act="acceptQuest" data-arg="${q.b}|${q.id}">Accept</button>`)
     : questReady(q) ? `<button class="btn sm equipnow" data-act="turnIn" data-arg="${q.b}|${q.id}">Turn in</button>`
     : `<button class="btn sm" data-act="dropQuest" data-arg="${q.b}|${q.id}">Abandon</button>`;
-  return `<div class="row upg quest ${q.diff}"><div class="upgtext"><span class="qd">${D.n}</span> <span class="nm">${q.label}</span>
+  return `<div class="row upg quest ${q.diff}"><div class="upgtext"><span class="qd">${D.n}</span> <span class="nm">${q.label}</span> <button class="qwhere" data-act="questGuide" data-arg="${q.b}|${q.id}">Where?</button>
     <br><span class="sub">Reward: <span class="price"><span class="coin"></span>${q.gold || D.gold}</span> and ${D.rep} reputation</span>
     ${q.kind==='gather' && q.status==='offered' ? (() => { const have = (S.mats||{})[q.target]||0; return `<br><span class="sub qhave ${have >= q.need ? 'up' : ''}">You have ${have} of ${q.need}${have >= q.need ? '. Ready to turn in as soon as you accept.' : ''}</span>`; })() : ''}
     ${q.status==='active' ? `<div class="qbar"><i style="width:${pct}%"></i><span>${prog}/${q.need}</span></div>` : ''}</div>${btn}</div>`;
@@ -2913,7 +2928,7 @@ function tavernView(){
 
 function floorBar(){
   const r = R();
-  return `<div class="floorbar"><span>${r.abyss ? '<b class="abyss">Abyss</b> ' : ''}Floor ${r.depth}</span><button class="fname" data-act="floorInfo">${floorName(r.floor, r.depth)} ⓘ</button></div>`;
+  return `<div class="floorbar"><span>${r.abyss ? '<b class="abyss">Abyss</b> ' : ''}Floor ${r.depth}</span><button class="fname" data-act="floorInfo">${floorName(r.floor, r.depth)} ⓘ</button></div>${questTracker()}`;
 }
 function dungeonView(){
   const r = R();
@@ -3883,6 +3898,7 @@ function floorIntro(){
   if(d % 3 === 0 || doomFloor(d)) notes.push(['warn', 'Champion', 'A champion guards the stairs on this floor.']);
   if(d >= 20 && S.wallFound && stoneToFind()) notes.push(['stone', 'Old stones', 'Somewhere this deep, a stone from the Old Wall could be hiding.']);
   if(!fl.pre && !fl.suf && !fl.doom) notes.push(['plain', 'No modifiers', 'An ordinary floor. Find the stairs, or explore for treasure.']);
+  { const q = activeQuests()[0], h = q && questHere(q, d); if(h) notes.push(['quest', 'Your quest', `${q.label}: ${h.word}${h.p < .03 ? `. Tap the quest line at the top for better floors.` : '.'}`]); }
   const el = document.createElement('div');
   el.className = 'floorpop' + (fl.doom ? ' doomed' : '') + (r.abyss ? ' abyssal' : '');
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `Floor ${d}`);
@@ -4498,6 +4514,7 @@ const ACT = {
   rumor: () => toast(pick(RUMORS)),
   tipsAgain: () => { S.tips = {}; S.tipsOff = false; save(); toast('Tips will show again as you play.'); if(sheetKind==='prefs') openSheet(prefsSheet(), 'prefs'); },
   prefs: () => openSheet(prefsSheet(), 'prefs'),
+  questGuide: a => { const [b, id] = a.split('|'); openSheet(questGuideSheet(b, id), 'guide'); },
   saveDownload: () => { save(); const blob = new Blob([JSON.stringify({game:'affix-deep', exported:new Date().toISOString(), save:S}, null, 1)], {type:'application/json'});
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `affix-deep-save-lv${S.hero.lvl}-${new Date().toISOString().slice(0,10)}.json`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('Save file downloaded.'); },
@@ -4997,6 +5014,82 @@ document.addEventListener('change', e => {
     const er = $('#saveErr'); if(er){ er.className = sv ? 'sub up' : 'sub down'; er.textContent = sv ? `Found: ${saveSummary(sv)}. Tap Load this save.` : 'That file isn’t an Affix Deep save.'; } };
   rd.readAsText(f);
 });
+/* ============ quest guide: where to find what a quest needs ============ */
+const SHARE_CACHE = {};
+function shareAt(d){ return SHARE_CACHE[d] || (SHARE_CACHE[d] = spawnShare(d)); }
+const GUIDE_MAX = () => Math.max(35, (S.hero.deepest||1) + 6);
+/* which monsters count toward a quest */
+function questPred(q){
+  if(q.kind==='kill') return k => k === q.target;
+  if(q.kind==='killfam') return k => q.target.includes(MONSTERS[k].fam);
+  if(q.kind==='gather') return k => MATS[q.target].fams.includes(MONSTERS[k].fam);
+  return null;
+}
+function groupShare(d, pred){ let t = 0; for(const [k,v] of Object.entries(shareAt(d))) if(pred(k)) t += v; return t; }
+/* the floors where a monster (or a group) shows up, and where it's most common */
+function floorSpan(pred){
+  const sh = []; for(let d=1; d<=GUIDE_MAX(); d++) sh[d] = groupShare(d, pred);
+  const peak = Math.max(...sh.slice(1)); if(!peak) return null;
+  let from = 0, to = 0, best = 1; for(let d=1; d<sh.length; d++){ if(sh[d] >= peak*.3){ if(!from) from = d; to = d; } if(sh[d] > sh[best]) best = d; }
+  const good = []; for(let d=1; d<sh.length; d++) if(sh[d] >= peak*.7) good.push(d);
+  return {from, to, best, peak, good:[good[0], good[good.length-1]], sh};
+}
+const oneIn = p => p <= 0 ? 'none' : p >= .5 ? 'most monsters' : `about 1 in ${Math.max(2, Math.round(1/p))} monsters`;
+function qBoost(q){ return q.kind==='kill' ? 3 : 2; }
+function floorsTxt(a, b){ return a === b ? `floor ${a}` : `floors ${a}–${b}`; }
+/* how the current floor looks for the active quest: a word and an odds line */
+function questHere(q, d){
+  const pred = questPred(q); if(!pred) return null;
+  const p = boosted(groupShare(d, pred), qBoost(q)) * (q.kind==='gather' ? .5 : 1);
+  return {p, word: p >= .12 ? 'common here' : p >= .03 ? 'found here' : p > .004 ? 'rare here' : 'not found here'};
+}
+function runQuestCount(q){
+  const t = S.run && S.run.track; if(!t) return 0;
+  if(q.kind==='kill') return t.kills[q.target] || 0;
+  if(q.kind==='killfam') return Object.entries(t.kills).filter(([k]) => q.target.includes(MONSTERS[k].fam)).reduce((a,[,c]) => a+c, 0);
+  if(q.kind==='gather') return t.mats[q.target] || 0;
+  if(q.kind==='rooms') return t.rooms || 0;
+  if(q.kind==='depth') return t.deepest || 0;
+  return 0;
+}
+function questGuideSheet(b, id){
+  const q = board(b).find(x => x.id===id); if(!q) return '';
+  const pred = questPred(q), here = S.run ? S.run.depth : null;
+  let body = '';
+  if(pred){
+    const span = floorSpan(pred), bo = qBoost(q), drop = q.kind==='gather';
+    const keys = Object.keys(MONSTERS).filter(pred);
+    const rows = keys.map(k => ({k, sp: floorSpan(x => x===k)})).filter(x => x.sp).sort((a,b) => a.sp.best - b.sp.best || b.sp.peak - a.sp.peak);
+    const what = drop ? `${MATS[q.target].name} drops from ${MATS[q.target].fams.map(f => FAMILY[f] ? FAMILY[f].name : f).join(', ')} monsters (half the time${q.status==='active' ? '' : ', once you’ve accepted the quest'}).` : q.kind==='kill' ? `Only ${MONSTERS[q.target].name} counts.` : `Any of these counts.`;
+    body += `<p class="lead" style="margin-top:6px">${what}</p>`;
+    if(span){
+      const bestP = boosted(span.sh[span.best], bo) * (drop ? .5 : 1);
+      body += `<div class="qguide-best"><b>Best hunting: ${floorsTxt(span.good[0], span.good[1])}</b><span>On floor ${span.best}, ${drop ? `about 1 in ${Math.max(2, Math.round(1/bestP))} fights drops one` : `${oneIn(bestP)} will count`} while you’re on this quest (what it needs turns up ${bo}× as often).</span>
+        ${here ? (() => { const h = questHere(q, here); return `<span>This floor (${here}): <b class="${h.p >= .03 ? 'up' : 'down'}">${h.word}</b>.</span>`; })() : ''}</div>`;
+    } else body += `<p class="empty-note">None of these turn up in the dungeon right now.</p>`;
+    body += `<h3 class="section-h">Where they live</h3><div class="qguide">${rows.slice(0, 24).map(({k, sp}) =>
+      `<div class="qgrow"><img src="${ART[k]}" alt=""><span><b>${MONSTERS[k].name}</b><br><span class="sub">${floorsTxt(sp.from, sp.to)}, most common on ${sp.best}</span></span></div>`).join('')}</div>
+      ${rows.length > 24 ? `<p class="sub">…and ${rows.length - 24} more.</p>` : ''}`;
+  } else if(q.kind==='gold'){
+    body = `<p class="lead" style="margin-top:6px">Earn ${q.need} gold in a single run and walk home alive. Deeper floors pay more per fight, chests and vaults help, and selling loot in town doesn’t count: only gold you bring back.</p>`;
+  } else if(q.kind==='depth'){
+    body = `<p class="lead" style="margin-top:6px">Reach floor ${q.need} and make it back to town alive. ${(S.ways && S.ways.depths || []).length ? `Your Waystones can start you deeper (${S.ways.depths.map(w => 'floor '+(w+1)).join(', ')}).` : 'Waystones on every 10th floor let future runs start deeper.'}</p>`;
+  } else if(q.kind==='rooms'){
+    body = `<p class="lead" style="margin-top:6px">Step into ${q.need} rooms you haven’t explored before, across any runs, and come home alive. Clearing whole floors instead of rushing the stairs gets there fastest.</p>`;
+  }
+  const run = S.run && q.status==='active' ? runQuestCount(q) : 0;
+  return `<div class="grab"></div><div class="tipk" style="color:var(--rare)">Quest guide</div><h3 class="sheet-title">${q.label}</h3>
+    ${q.status==='active' ? `<p class="sub">${questProgress(q)} of ${q.need} done${S.run ? `, ${run} more this run (counts when you get home alive)` : ''}.</p>` : ''}
+    ${body}<div class="sheet-actions"><button class="btn" data-act="closeSheet">Close</button></div>`;
+}
+/* the active quest, shown under the floor name while you explore */
+function questTracker(){
+  const r = R(), q = activeQuests()[0]; if(!r || !q || r.phase==='combat') return '';
+  const h = questHere(q, r.depth), run = runQuestCount(q);
+  const short = q.kind==='kill' ? plural(MONSTERS[q.target].name) : q.kind==='killfam' ? 'targets' : q.kind==='gather' ? (MATS[q.target].plural || MATS[q.target].name+'s') : q.kind==='rooms' ? 'new rooms' : q.kind==='depth' ? `floor ${q.need}` : 'gold';
+  const prog = q.kind==='gold' ? `${Math.max(0, S.hero.gold - runTrack().gold0)}/${q.need} gold` : q.kind==='depth' ? `deepest ${run}/${q.need}` : `${Math.min(q.need, questProgress(q) + run)}/${q.need} ${short}`;
+  return `<button class="qtrack" data-act="questGuide" data-arg="${q.b}|${q.id}"><span class="qtk">Quest</span> ${prog}${h ? ` · <b class="${h.p >= .03 ? 'up' : 'down'}">${h.word}</b>` : ''} <span class="qq">?</span></button>`;
+}
 /* ============ boot ============ */
 const hadOldSave = (() => { try{ return !localStorage.getItem(SAVE_KEY) && !!localStorage.getItem('affix-deep-v1'); }catch(e){ return false; } })();
 if(!load()) newGame();
