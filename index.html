@@ -1897,6 +1897,8 @@ const isScroll = it => IBASE[it.base].kind==='scroll';
 const isPacked = it => isPotion(it) || isScroll(it);   // potions and scrolls never use inventory space
 function scrollRoom(it){ return packCount('scrolls') + (it.qty||1) <= packCap('scrolls'); }
 function packFullMsg(it){ return isScroll(it) ? 'Your scroll bag is full. Read or drop a scroll first, or buy a bigger Scroll Case at the Apothecary.' : potionFullMsg(); }
+function noRoomMsg(it){ return isPacked(it) ? packFullMsg(it) : 'Your bag is full. Sell, drop or equip something to make room.'; }
+function noRoom(it){ toast(noRoomMsg(it)); openSheet(isPacked(it) ? packSheet(isScroll(it) ? 'scroll' : 'potion') : bagSheet(), isPacked(it) ? 'pack' : 'bag'); }
 function potionFullMsg(){ return pref('autoSwap') ? 'Your potion bag is full of potions at least as good as this one.' : 'Your potion bag is full. Drink or drop a potion first, or turn on auto-swap in Preferences.'; }
 function roomFor(it){
   const h = S.hero;
@@ -2890,8 +2892,8 @@ function shopView(){
     const sl = stapleLvl();
     const staples = STAPLES.map(b => { const it = mk(b, sl); const p = itemValue(it);
       return `<div class="row"><span class="ico">${ICON[IBASE[b].icon]}</span><span style="flex:1"><span class="nm">${IBASE[b].name}</span><br><span class="sub">Lv ${sl}, ${itemShort(it)}</span></span>
-      <button class="btn sm" data-act="buyStaple" data-arg="${b}" ${h.gold<p||!roomFor(it)?'disabled':''}>${priceTag(p)}</button></div>`; }).join('');
-    const wares = S.shop.items.length ? S.shop.items.map(it => itemRow(it, 'shopBuy', `<button class="btn sm" data-act="buy" data-arg="${it.uid}" ${h.gold<itemValue(it)||full?'disabled':''}>${priceTag(itemValue(it))}</button>`)).join('') : `<p class="empty-note">Sold out. Restock or come back after your next run.</p>`;
+      <button class="btn sm" data-act="buyStaple" data-arg="${b}" ${h.gold<p?'disabled':''}>${priceTag(p)}</button></div>`; }).join('');
+    const wares = S.shop.items.length ? S.shop.items.map(it => itemRow(it, 'shopBuy', `<button class="btn sm" data-act="buy" data-arg="${it.uid}" ${h.gold<itemValue(it)?'disabled':''}>${priceTag(itemValue(it))}</button>`)).join('') : `<p class="empty-note">Sold out. Restock or come back after your next run.</p>`;
     body = `<h3 class="section-h">Upgrades <small class="sub">Permanent</small></h3><div class="rows">${perkRow('pack')}</div>
       <h3 class="section-h">Always in stock</h3><div class="rows">${staples}</div>
       <h3 class="section-h">Today’s wares</h3><p class="sub" style="margin-bottom:6px">Tap an item to compare it with what you’re wearing.</p><div class="rows">${wares}</div>
@@ -3144,12 +3146,12 @@ function bagSheet(){
 }
 function lootSheet(){
   const r = R(), h = S.hero, full = h.bag.length >= bagMax();
-  const rows = r.loot.map(it => itemRow(it,'loot',`<button class="btn sm" data-act="take" data-arg="${it.uid}" ${full?'disabled':''}>Pick up</button>`)).join('');
+  const rows = r.loot.map(it => itemRow(it,'loot',`<button class="btn sm" data-act="take" data-arg="${it.uid}">Pick up</button>`)).join('');
   return `<div class="grab"></div><h3 class="sheet-title">Loot</h3>
     <p class="sub">Your bag: ${h.bag.length} of ${bagMax()}. Tap an item to compare it with your gear.</p>
     <div class="rows" style="margin-top:8px">${rows}</div>
     <div class="sheet-actions">
-      <button class="btn primary" data-act="takeAll" ${full?'disabled':''}>Pick up all</button>
+      <button class="btn primary" data-act="takeAll">Pick up all</button>
       <button class="btn" data-act="bag">Open bag</button>
     </div>
     <div class="stack" style="margin-top:8px"><button class="btn" data-act="closeSheet">Done</button></div>`;
@@ -3221,7 +3223,7 @@ function itemSheet(it, ctx){
     acts.push(backBtn);
   } else if(ctx==='merchant'){
     const p = merchantPrice(it);
-    acts.push(`<button class="btn primary" data-act="mbuy" data-arg="${it.uid}" ${h.gold<p||full?'disabled':''}>Buy for ${priceTag(p)}</button>`, backBtn);
+    acts.push(`<button class="btn primary" data-act="mbuy" data-arg="${it.uid}" ${h.gold<p?'disabled':''}>${roomFor(it) ? `Buy for ${priceTag(p)}` : `${isScroll(it) ? 'Scroll bag' : isPotion(it) ? 'Potion bag' : 'Bag'} full · ${priceTag(p)}`}</button>`, backBtn);
   } else if(ctx==='rack'){
     acts.push(`<button class="btn primary" data-act="rackTake" data-arg="${it.uid}">Take this one</button>`, `<button class="btn" data-act="armoryOpen">Back to the rack</button>`);
   } else if(ctx==='smithy'){
@@ -3229,11 +3231,11 @@ function itemSheet(it, ctx){
     acts.push(`<button class="btn primary" data-act="reforge" data-arg="${it.uid}|pre" ${h.gold<c?'disabled':''}>Reforge prefix ${priceTag(c)}</button>`, `<button class="btn primary" data-act="reforge" data-arg="${it.uid}|suf" ${h.gold<c?'disabled':''}>Reforge suffix ${priceTag(c)}</button>`, backBtn);
   } else if(ctx==='shopBuy'){
     const p = itemValue(it);
-    acts.push(`<button class="btn primary" data-act="buy" data-arg="${it.uid}" ${h.gold<p||full?'disabled':''}>Buy for ${priceTag(p)}</button>`, backBtn);
+    acts.push(`<button class="btn primary" data-act="buy" data-arg="${it.uid}" ${h.gold<p?'disabled':''}>${roomFor(it) ? `Buy for ${priceTag(p)}` : `${isScroll(it) ? 'Scroll bag' : isPotion(it) ? 'Potion bag' : 'Bag'} full · ${priceTag(p)}`}</button>`, backBtn);
   } else if(ctx==='shopSell'){
     acts.push(`<button class="btn primary" data-act="sell" data-arg="${it.uid}">Sell for ${priceTag(sellPrice(it))}</button>`, backBtn);
   } else if(ctx==='stash'){
-    acts.push(`<button class="btn primary" data-act="retrieve" data-arg="${it.uid}" ${full?'disabled':''}>Move to bag</button>`, backBtn);
+    acts.push(`<button class="btn primary" data-act="retrieve" data-arg="${it.uid}">${roomFor(it) ? 'Move to bag' : `${isScroll(it) ? 'Scroll bag' : isPotion(it) ? 'Potion bag' : 'Bag'} is full`}</button>`, backBtn);
   } else if(ctx==='tavernBag'){
     acts.push(`<button class="btn primary" data-act="store" data-arg="${it.uid}">Store in stash</button>`, backBtn);
   } else acts.push(backBtn);
@@ -3846,7 +3848,7 @@ function pray(){
   const roll = Math.random();
   if(roll < .45){ h.hp = hs.maxhp; r.msg = 'Warm light washes over you. Health fully restored.'; }
   else if(roll < .7){ const xp = 12*r.depth; gainXp(xp); r.msg = `Visions of the deep fill your mind. You gain ${xp} experience.`; }
-  else if(roll < .85){ const it = genItem(r.depth+1); if(roomFor(it)){ addToBag(it); r.msg = `An offering appears on the altar: ${itemName(it)}.`; } else r.msg = 'An offering appears, but your bag is full.'; }
+  else if(roll < .85){ const it = genItem(r.depth+1); if(roomFor(it)){ addToBag(it); r.msg = `An offering appears on the altar: ${itemName(it)}.`; } else r.msg = isPacked(it) ? `An offering appears, but ${isScroll(it) ? 'your scroll bag' : 'your potion bag'} is full.` : 'An offering appears, but your bag is full.'; }
   else { const d = Math.round(hs.maxhp*.1); h.hp = Math.max(1, h.hp - d); r.msg = `The shrine is angry. Cold fire burns you for ${d}.`; ouch(); }
   save(); updateHud(); updateExplore();
 }
@@ -3861,7 +3863,7 @@ function merchantRoom(){ const r = R(); return r && r.floor && r.floor.rooms ? O
 function merchantPrice(it){ return Math.round(itemValue(it)*1.25); }
 function merchantSheet(o){
   const h = S.hero, full = h.bag.length >= bagMax();
-  const rows = o.items.length ? o.items.map(it => itemRow(it, 'merchant', `<button class="btn sm" data-act="mbuy" data-arg="${it.uid}" ${h.gold<merchantPrice(it)||full?'disabled':''}>${priceTag(merchantPrice(it))}</button>`)).join('') : '<p class="empty-note">Sold out.</p>';
+  const rows = o.items.length ? o.items.map(it => itemRow(it, 'merchant', `<button class="btn sm" data-act="mbuy" data-arg="${it.uid}" ${h.gold<merchantPrice(it)?'disabled':''}>${priceTag(merchantPrice(it))}</button>`)).join('') : '<p class="empty-note">Sold out.</p>';
   return `<div class="grab"></div><h3 class="sheet-title">Wandering Merchant</h3>
     <p class="sub">“Prices are a little higher down here. So are the risks.” You have ${h.gold} gold.</p>
     <div class="rows" style="margin-top:8px">${rows}</div>
@@ -4434,19 +4436,19 @@ const ACT = {
   restFire: () => restFire(),
   trade: () => { const o = merchantRoom(); if(o) openSheet(merchantSheet(o), 'merchant'); },
   floorInfo: () => openSheet(floorInfoSheet()),
-  mbuy: a => { const o = merchantRoom(); if(!o) return; const f = findIn(o.items, a); if(!f) return; const p = merchantPrice(f.it); if(S.hero.gold < p || !roomFor(f.it)) return; S.hero.gold -= p; o.items.splice(f.i,1); addToBag(f.it); toast(`Bought ${itemName(f.it)}.`); save(); updateHud(); openSheet(merchantSheet(o),'merchant'); },
+  mbuy: a => { const o = merchantRoom(); if(!o) return; const f = findIn(o.items, a); if(!f) return; const p = merchantPrice(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; o.items.splice(f.i,1); addToBag(f.it); toast(`Bought ${itemName(f.it)}.`); save(); updateHud(); openSheet(merchantSheet(o),'merchant'); },
   toTown: () => { const notes = bankRun(); stats().returns++; if(!(S.tips||{}).home) S.tipHome = true; goTown(notes.length ? `Home safe. ${notes.slice(0,3).join('. ')}.` : 'You return to Emberhold. Sell your loot at the shop.'); },
   deadToTown: () => { S.hero.hp = Math.round(heroStats().maxhp*.5); goTown(); },
   shopTab: a => { shopTab = a; render(); },
-  buy: a => { const f = findIn(S.shop.items, a); if(!f) return; const p = itemValue(f.it); if(S.hero.gold < p || !roomFor(f.it)) return; S.hero.gold -= p; S.shop.items.splice(f.i,1); addToBag(f.it); closeSheet(); toast(`Bought ${itemName(f.it)}.`); save(); render(); },
-  buyStaple: a => { const it = mk(a, stapleLvl()); const p = itemValue(it); if(S.hero.gold < p || !roomFor(it)) return; S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
+  buy: a => { const f = findIn(S.shop.items, a); if(!f) return; const p = itemValue(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; S.shop.items.splice(f.i,1); addToBag(f.it); closeSheet(); toast(`Bought ${itemName(f.it)}.`); save(); render(); },
+  buyStaple: a => { const it = mk(a, stapleLvl()); const p = itemValue(it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(it)) return noRoom(it); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
   sell: a => { const list = listOf(a); const f = findIn(list, a); if(!f) return; const p = sellPrice(f.it); S.hero.gold += p; if((f.it.qty||1) > 1) f.it.qty--; else list.splice(f.i,1); closeSheet(); toast(`Sold for ${p} gold.`); save(); render(); },
   sellGear: () => { const gear = S.hero.bag.filter(isGear); const p = gear.reduce((a,it)=>a+sellPrice(it),0); S.hero.bag = S.hero.bag.filter(it => !isGear(it)); S.hero.gold += p; toast(`Sold ${gear.length} item${gear.length===1?'':'s'} for ${p} gold.`); save(); render(); },
   restock: () => { if(S.hero.gold < 15) return; S.hero.gold -= 15; S.shop = genShop(); save(); render(); },
   rest: () => { const c = restCost(); if(S.hero.gold < c) return; S.hero.gold -= c; S.hero.hp = heroStats().maxhp; toast('You sleep soundly. Health fully restored.'); save(); render(); },
   restFree: () => { if(S.stabled) return; S.stabled = true; const mx = heroStats().maxhp; S.hero.hp += Math.ceil((mx - S.hero.hp)/2); toast('The straw is itchy, but you feel better.'); save(); render(); },
   store: a => { const f = findIn(S.hero.bag, a); if(!f) return; S.hero.bag.splice(f.i,1); S.stash.push(f.it); closeSheet(); save(); render(); },
-  retrieve: a => { const f = findIn(S.stash, a); if(!f || !roomFor(f.it)) return; S.stash.splice(f.i,1); addToBag(f.it); closeSheet(); save(); render(); },
+  retrieve: a => { const f = findIn(S.stash, a); if(!f) return; if(!roomFor(f.it)) return noRoom(f.it); S.stash.splice(f.i,1); addToBag(f.it); closeSheet(); save(); render(); },
   resetAsk: () => openSheet(`<div class="grab"></div><h3 class="sheet-title">Start a new character?</h3><p class="lead" style="margin-top:8px">This erases your level, gold, gear and stash.</p><div class="sheet-actions"><button class="btn" data-act="closeSheet">Keep playing</button><button class="btn primary" data-act="reset">Start over</button></div>`),
   openVault: () => { const r = R(), fl = r.floor, rm = fl.rooms[fl.cur]; if(rm.t!=='vault' || rm.done || !fl.hasKey) return;
     rm.done = true; const L = r.depth + 1, items = [rareItem(L), genItem(L)]; if(Math.random() < .5) items.push(genItem(L, 'scroll'));
@@ -4464,7 +4466,7 @@ const ACT = {
       <div class="rows" style="margin-top:8px">${rm.items.map(it => itemRow(it, 'rack', `<button class="btn sm" data-act="rackTake" data-arg="${it.uid}">Take</button>`)).join('')}</div>
       <div class="sheet-actions"><button class="btn" data-act="closeSheet">Leave them</button></div>`, 'rack'); },
   rackTake: a => { const r = R(), rm = r.floor.rooms[r.floor.cur]; if(rm.t!=='armory' || rm.done) return; const it = rm.items.find(x => x.uid===a); if(!it) return;
-    if(!roomFor(it)){ toast('Your bag is full. Sell, drop or equip something to make room.'); openSheet(bagSheet(),'bag'); return; }
+    if(!roomFor(it)) return noRoom(it);
     addToBag(it); rm.done = true; rm.items = []; r.msg = `You take the ${itemName(it)}.`; closeSheet(); save(); render(); },
   harvest: () => { const r = R(), fl = r.floor, rm = fl.rooms[fl.cur]; if(rm.t!=='harvest' || rm.done) return; rm.done = true;
     const n = rand(2,4), t = runTrack(); t.mats[rm.mat] = (t.mats[rm.mat]||0) + n;
@@ -4486,7 +4488,7 @@ const ACT = {
   gatherHoard: () => { const r = R(), rm = r.floor.rooms[r.floor.cur]; if(rm.t!=='hoard' || rm.done) return; rm.done = true;
     const g = Math.round(rand(40,70)*r.depth*(1+heroStats().gold/100)); S.hero.gold += g; r.msg = `You stuff your pockets. ${g} gold!`; toast(`+${g} gold`); save(); updateHud(); updateExplore(); },
   takeTome: () => { const r = R(), rm = r.floor.rooms[r.floor.cur]; if(rm.t!=='library' || rm.done) return;
-    if(!roomFor(rm.item)){ toast('No room for it. Make space first.'); openSheet(bagSheet(),'bag'); return; }
+    if(!roomFor(rm.item)) return noRoom(rm.item);
     addToBag(rm.item); rm.done = true; r.msg = `You take the ${itemName(rm.item)}.`; save(); updateExplore(); },
   usePortal: () => { const r = R(), fl = r.floor, rm = fl.rooms[fl.cur]; if(rm.t!=='portal' || rm.done) return;
     const dest = shuffle(Object.keys(fl.rooms).filter(k => !fl.visited[k] && fl.rooms[k].t!=='stairs'))[0];
@@ -4508,7 +4510,7 @@ const ACT = {
     const D = DIFF[q.diff], g = q.gold || D.gold; S.hero.gold += g; S.rep = S.rep || {}; S.rep[b] = (S.rep[b]||0) + D.rep; stats().quests++;
     qs[i] = genQuest(b, q.diff); toast(`Quest complete! +${g} gold and +${D.rep} reputation.`); save(); render(); if(sheetKind==='notice') openSheet(noticeSheet(),'notice'); },
   buyRemedy: a => { const [base,lv,pre,suf] = a.split('|'); const it = mk(base, +lv, pre||null, suf||null), p = itemValue(it);
-    if(S.hero.gold < p) return; if(!roomFor(it)) return toast(isPacked(it) ? packFullMsg(it) : 'No room for it.'); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
+    if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(it)) return noRoom(it); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
   reforge: a => { const [id,w] = a.split('|'); reforge(id, w); },
   townGo: a => townGo(a),
   rumor: () => toast(pick(RUMORS)),
