@@ -1149,8 +1149,8 @@ const MONSTERS = {
   bat:{name:'Bat',fam:'beast',hp:10,atk:3,def:0,spd:140,dodge:15,xp:5,gold:3,min:1,flavor:'Hard to hit and harder to ignore.'},
   slime:{name:'Slime',fam:'ooze',hp:24,atk:3.5,def:1,spd:72,xp:6,gold:5,min:1,trait:'sticky',flavor:'Slow, sticky, and still digesting the last adventurer.'},
   /* ---- the eight bosses that guard every 10th floor (never spawn on their own) ---- */
-  gristlejaw:{w:0,boss:{hp:4.2,atk:1.0,title:'Ratbane'},short:'Gristlejaw',name:'Gristlejaw, the Rat King',fam:'rodent',hp:100,atk:18,def:9,spd:105,xp:90,gold:100,min:10,flavor:'King of everything that scurries, crowned with a ring he gnawed off a merchant’s finger.'},
-  motherweave:{w:0,boss:{hp:5.0,atk:1.0,title:'Webcutter'},short:'Mother Weave',name:'Mother Weave',fam:'spider',hp:150,atk:22,def:12,spd:100,xp:90,gold:100,min:20,flavor:'The spider every other spider came from. Her web fills the whole floor, and she feels every step you take on it.'},
+  gristlejaw:{w:0,boss:{hp:3.4,atk:.85,title:'Ratbane'},short:'Gristlejaw',name:'Gristlejaw, the Rat King',fam:'rodent',hp:100,atk:18,def:9,spd:105,xp:90,gold:100,min:10,flavor:'King of everything that scurries, crowned with a ring he gnawed off a merchant’s finger.'},
+  motherweave:{w:0,boss:{hp:4.2,atk:.9,title:'Webcutter'},short:'Mother Weave',name:'Mother Weave',fam:'spider',hp:150,atk:22,def:12,spd:100,xp:90,gold:100,min:20,flavor:'The spider every other spider came from. Her web fills the whole floor, and she feels every step you take on it.'},
   varric:{w:0,boss:{hp:5.5,atk:1.2,title:'Oathkeeper'},short:'Sir Varric',name:'Sir Varric the Unburied',fam:'warrior',type:'humanoid',hp:150,atk:22,def:12,spd:95,xp:90,gold:100,min:30,flavor:'A captain who swore never to retreat. He kept that oath long after he died.'},
   kalzir:{w:0,boss:{hp:5.0,atk:.95,title:'Wyrmslayer'},short:'Kalzir',name:'Kalzir, the Forge-Wyrm',fam:'dragon',type:'dragon',el:'fire',hp:150,atk:22,def:12,spd:100,xp:90,gold:100,min:40,flavor:'A dragon that nests in a dwarven forge and sleeps on everything the forge ever made.'},
   drownedbishop:{w:0,boss:{hp:5.0,atk:1.1,title:'Lightbringer'},short:'the Drowned Bishop',name:'The Drowned Bishop',fam:'undead',hp:150,atk:22,def:12,spd:95,xp:90,gold:100,min:50,flavor:'The temple’s first bishop, who walked into the dark to bless it. The dark kept him.'},
@@ -2175,7 +2175,8 @@ function monStats(m){
   if(m.pre) applyMods(s, MPRE[m.pre]);
   if(m.suf) applyMods(s, MSUF[m.suf]);
   if(m.champion){ s.hp *= 1.35; s.atk *= 1.15; s.xp *= 1.8; s.gold *= 1.8; }
-  if(m.boss && b.boss){ s.hp *= b.boss.hp; s.atk *= b.boss.atk; s.xp *= 6; s.gold *= 6; }
+  if(m.boss && b.boss){ const deep = Math.max(0, (m.lvl - 20)/10);   // heroes outgrow deep monsters, so deeper bosses grow faster
+    s.hp *= b.boss.hp*(1 + .4*deep); s.atk *= b.boss.atk*(1 + .25*deep); s.xp *= 6; s.gold *= 6; }
   if(m.cursed){ s.hp *= 2; s.atk *= 1.5; s.xp *= 2; s.gold *= 2; }
   if(m.lightless){ s.dodge = (s.dodge||0) + 12; s.atk *= 1.25; }
   if(m.ravenous){ s.hp *= 1.4; }
