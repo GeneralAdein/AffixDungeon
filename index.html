@@ -2021,9 +2021,9 @@ const CLASSES = {
 };
 const SKILLS = {
   cleave:{name:'Cleave', cd:3, desc:'A heavy swing for 160% damage.'},
-  bash:{name:'Shield Bash', cd:4, desc:'Hit for 80% damage and stun the monster: it loses its next turn, along with any blow it was winding up.'},
+  bash:{name:'Shield Bash', cd:4, desc:'Hit for full damage and stun the monster: it loses its next turn, along with any blow it was winding up.'},
   sidestep:{name:'Sidestep', cd:3, desc:'Dodge the next attack completely, and your next hit is a sure critical.'},
-  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 125% damage. It never misses and ignores armor. With a staff it hits with your spell power, and without one spell power still adds to it.'}
+  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 125% damage. It never misses, ignores armor and breaks a blow being wound up. With a staff it hits with your spell power, and without one spell power still adds to it.'}
 };
 /* talents: [id, name, max ranks, points needed in the branch, effect per rank, description] */
 const T = (id, name, max, req, fx, desc) => ({id, name, max, req, fx, desc});
@@ -2176,7 +2176,7 @@ function monStats(m){
   if(m.suf) applyMods(s, MSUF[m.suf]);
   if(m.champion){ s.hp *= 1.35; s.atk *= 1.15; s.xp *= 1.8; s.gold *= 1.8; }
   if(m.boss && b.boss){ const deep = Math.max(0, (m.lvl - 20)/10);   // heroes outgrow deep monsters, so deeper bosses grow faster
-    s.hp *= b.boss.hp*(1 + .4*deep); s.atk *= b.boss.atk*(1 + .25*deep); s.xp *= 6; s.gold *= 6; }
+    s.hp *= b.boss.hp*(1 + .22*deep); s.atk *= b.boss.atk*(1 + .22*deep); s.xp *= 6; s.gold *= 6; }
   if(m.cursed){ s.hp *= 2; s.atk *= 1.5; s.xp *= 2; s.gold *= 2; }
   if(m.lightless){ s.dodge = (s.dodge||0) + 12; s.atk *= 1.25; }
   if(m.ravenous){ s.hp *= 1.4; }
@@ -4303,10 +4303,11 @@ function playerSkill(){
   if(pb.cd > 0) return;
   pb.cd = skillCd() + 1;   // ticks down at the start of each of your turns
   if(k==='cleave'){ const o = heroStrike({mult:1.6, skill:true, name:Sk.name}); if(o.hit && r.mon.hp > 0){ if(TL.cleaveSunder){ mb.sunder = {t:3}; log('Its armor splits.'); } if(TL.cleaveStun) stunMon(1); } }
-  else if(k==='bash'){ const o = heroStrike({mult:.8, skill:true, noMiss:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
+  else if(k==='bash'){ const o = heroStrike({mult:1, skill:true, noMiss:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
   else if(k==='sidestep'){ pb.evade = true; pb.surecrit = true; log('You watch its shoulders and get ready to <b>sidestep</b>.'); floatNum('Ready','hero','heal'); }
   else if(k==='bolt'){
     const o = heroStrike({mult:1.25, skill:true, noMiss:true, pierce:true, spell:true, name:Sk.name});
+    if(o.hit && r.mon.hp > 0 && mb.windup){ delete mb.windup; log('<b>The bolt breaks its focus.</b> The blow it was winding up is lost.'); }
     if(o.hit && r.mon.hp > 0){
       if(TL.boltBurn) mb.burn = {t:3, d:Math.max(1, Math.round(o.dmg*.1*(TL.boltBurnStrong ? 2 : 1)))};
       if(TL.boltSlow) mb.slow = {t:1};
