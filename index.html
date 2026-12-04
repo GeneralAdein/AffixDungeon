@@ -2023,7 +2023,7 @@ const SKILLS = {
   cleave:{name:'Cleave', cd:3, desc:'A heavy swing for 180% damage.'},
   bash:{name:'Shield Bash', cd:4, desc:'Hit for full damage and stun the monster: it loses its next turn, along with any blow it was winding up.'},
   sidestep:{name:'Sidestep', cd:3, desc:'Dodge the next attack completely, and your next hit is a sure critical.'},
-  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 140% damage, boosted by spell power. It never misses and ignores armor.'}
+  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 140% damage. It never misses and ignores armor. With a staff it hits with your spell power, and without one spell power still adds to it.'}
 };
 /* talents: [id, name, max ranks, points needed in the branch, effect per rank, description] */
 const T = (id, name, max, req, fx, desc) => ({id, name, max, req, fx, desc});
@@ -2478,7 +2478,7 @@ const PERKS = {
   pouch:{b:'apothecary', name:'Potion Pouches', desc:'+3 potion bag slots per level.', max:5, base:3000, pow:1.5, now:l => `Potion bag holds ${POTION_BASE+3*l}`},
   holster:{b:'apothecary', name:'Scroll Case', desc:'+3 scroll bag slots per level.', max:5, base:3000, pow:1.5, now:l => `Scroll bag holds ${SCROLL_BASE+3*l}`},
   favor:{b:'smithy', name:'Smith’s Favor', desc:'Shop gear is one item level higher per level. Level 1 lets the smith reforge Masterwork; level 2 adds Ancient and of the Titan.', max:3, base:8000, pow:1.6, repStep:3, now:l => `Shop gear +${l} levels; reforges can roll ${l >= 2 ? 'Masterwork, Ancient and of the Titan' : 'Masterwork'}`},
-  vault:{b:'bank', name:'Vault', desc:'Lose 5% less gold when you die, per level.', max:5, base:4000, pow:1.6, now:l => `Death costs ${50-l*5}% of your gold`},
+  vault:{b:'bank', name:'Vault', desc:'When a hero dies, 5% more of their gold passes to the next one, per level.', max:5, base:4000, pow:1.6, now:l => `The next hero inherits ${30+l*5}% of a fallen hero’s gold`},
   charts:{b:'cartographer', name:'Master Charts', desc:'The stairs are marked on every floor’s map.', max:1, base:100000, pow:1, rep:6, now:l => 'Stairs always marked'}
 };
 function perk(id){ return (S && S.perks && S.perks[id]) || 0; }
@@ -2958,7 +2958,7 @@ function cellarView(){
     <h1 class="bname">The Cellar</h1>
     <div class="keeper"><div class="kface"><img src="${HOB_GRAVE}" alt="Big Hob"></div><div class="kbox"><span class="kname">Big Hob</span><span class="ktitle">Keeper of the cellar</span><p>“${line}”</p></div></div>
     <h3 class="section-h">The Old Wall <small class="sub">${stonesPlaced()} of ${STONES.length} stones</small></h3>
-    <p class="sub" style="margin-bottom:6px">${S.abyss ? 'The wall stands open. The Dungeon Gate will take you beyond it.' : `${left} hole${left===1?'':'s'} still empty. Die before the wall is full and every stone falls out.`}</p>
+    <p class="sub" style="margin-bottom:6px">${S.abyss ? 'The wall stands open. The Dungeon Gate will take you beyond it.' : `${left} hole${left===1?'':'s'} still empty. The wall answers to one hero: if they die, every stone falls out.`}</p>
     ${wallHtml()}
     <div class="rows" style="margin-top:8px">${STONES.map(s => { const st = (S.stones||{})[s.id];
       return `<div class="row stonerow ${st||'none'}"><img src="${WALL.stones[s.id].src}" alt="" class="${st ? '' : 'sil'}"><span class="nm" style="flex:1">${st ? s.name : '???'}<br><span class="sub">${st==='placed' ? (S.abyss ? 'Set in the wall' : 'Set in the wall, until you die') : st==='held' ? 'In your hands. It hums.' : 'Somewhere far below'}</span></span>${st==='held' ? `<button class="btn sm equipnow" data-act="setStone" data-arg="${s.id}">Put it in</button>` : ''}</div>`; }).join('')}</div>
@@ -4265,7 +4265,7 @@ function heroStrike(o={}){
   if(!noMiss && Math.random()*100 < monDodge(m, ms)){ log(`You swing, but ${short(m)} dodges.`); floatNum('Miss','mon','miss'); return {hit:false, dmg:0}; }
   let mult = o.mult || 1;
   if(o.skill || (sure && h.cls==='rogue')) mult *= 1 + (TL.skillDmgPct||0)/100;
-  if(o.spell) mult *= 1 + hs.spell/150;
+  if(o.spell && !hs.magic) mult *= 1 + hs.spell/300;   // a staff already hits with spell power
   let dmg = calcDmg(heroAtk()*mult, (hs.magic || o.pierce) ? 0 : monDef());
   const crit = sure || Math.random()*100 < hs.crit; if(crit) dmg = Math.round(dmg*(1.75 + (TL.critDmg||0)/100));
   if(sure) delete pb.surecrit;
@@ -4302,7 +4302,7 @@ function playerSkill(){
   if(pb.cd > 0) return;
   pb.cd = skillCd() + 1;   // ticks down at the start of each of your turns
   if(k==='cleave'){ const o = heroStrike({mult:1.8, skill:true, name:Sk.name}); if(o.hit && r.mon.hp > 0){ if(TL.cleaveSunder){ mb.sunder = {t:3}; log('Its armor splits.'); } if(TL.cleaveStun) stunMon(1); } }
-  else if(k==='bash'){ const o = heroStrike({mult:1, skill:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
+  else if(k==='bash'){ const o = heroStrike({mult:1, skill:true, noMiss:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
   else if(k==='sidestep'){ pb.evade = true; pb.surecrit = true; log('You watch its shoulders and get ready to <b>sidestep</b>.'); floatNum('Ready','hero','heal'); }
   else if(k==='bolt'){
     const o = heroStrike({mult:1.4, skill:true, noMiss:true, pierce:true, spell:true, name:Sk.name});
@@ -5261,19 +5261,19 @@ function syncMusicBtn(){ const b = $('#musBtn'); if(!b) return; b.classList.togg
    They wait for any other card (the story, a floor card, an open sheet) to close first. */
 const TIPS = [
   {id:'dead', when: r => r && r.phase==='dead', title:'You died',
-    text:'Dying costs you everything in your bag, your potions and scrolls, and half your gold. You keep your level, your equipped gear and anything stored in the Tavern stash. Wake up, patch yourself up, and try again.'},
+    text:'Death is the end of a hero. Their gear and bag go into the ground with them, and a new hero takes their place with part of their gold. The town remembers them, and anything in the Tavern stash is kept for whoever comes next.'},
   {id:'fight', when: r => r && r.phase==='combat', title:'Fighting',
     text:'Fights go in turns, and the Next row shows who acts next. <b>Attack</b> to hit, use your class <b>skill</b> (the button in the middle; it needs a few turns to recharge), or <b>Flee</b> back the way you came. The <b>Potions</b> button heals you. Your card under the monster shows your health. Watch it: if it runs out, you die.'},
   {id:'loot', when: r => r && r.phase==='loot', title:'Loot',
     text:'Tap an item to compare it with what you’re wearing, and equip it if it’s better. Take what you want, then keep exploring. Anything you leave behind is gone.'},
   {id:'stairs', when: r => r && r.phase==='explore' && r.floor && (r.floor.rooms[r.floor.cur]||{}).t==='stairs', title:'The stairs',
-    text:'Go down for tougher monsters and better loot, or head back to town. What you’re carrying, and any quest progress, only counts once you get home alive. If you die down here, your bag is lost.'},
+    text:'Go down for tougher monsters and better loot, or head back to town. What you’re carrying, and any quest progress, only counts once you get home alive. If you die down here, your hero’s story ends.'},
   {id:'points', when: r => (!r || r.phase==='explore') && S.hero.points > 0, title:'Level up',
-    text:'You have stat points to spend. Tap <b>Lv</b> in the top bar (or <b>Character</b>) to spend them. Each stat says what it does.'},
+    text:'You have stat points and a talent point to spend. Tap <b>Lv</b> in the top bar (or <b>Character</b>) to spend them. Each stat says what it does, and the <b>Talents</b> button opens your class’s skill tree.'},
   {id:'explore', when: r => r && r.phase==='explore', title:'Exploring',
     text:'Each square on the map is a room. Tap a room next to yours to walk into it. You won’t know what’s inside until you step in, and monsters attack as soon as you do. Find the stairs to go deeper. You can only head back to town from the stairs, or from where you came in on floor 1.'},
   {id:'home', when: r => !r && S.tipHome && S.screen==='town', title:'Home safe',
-    text:'Everything you carried home is yours to keep now. Sell loot at the <b>Shop</b>, rest at the <b>Tavern</b> and store valuables in its stash so they’re safe if you die. Townsfolk in each building offer quests for gold and reputation, and reputation unlocks their upgrades.'},
+    text:'Everything you carried home is yours to keep now. Sell loot at the <b>Shop</b>, rest at the <b>Tavern</b> and store valuables in its stash, where they outlive any hero. Townsfolk in each building offer quests for gold and reputation, and reputation unlocks their upgrades.'},
   {id:'quests', when: r => !r && QUEST_GIVERS.includes(S.screen), title:'Quests and upgrades',
     text:'Townsfolk give quests. You can hold one at a time, and progress only counts when you come home alive. Finishing quests earns gold and reputation here, and reputation unlocks this building’s permanent upgrades.'},
   {id:'tavern', when: r => !r && S.screen==='tavern', title:'The Tavern',
