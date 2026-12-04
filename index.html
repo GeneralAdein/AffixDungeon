@@ -931,6 +931,27 @@ svg[shape-rendering]{display:block}
   .bob,.ghost,.aura,.parts span,.thorn-ring,.fx-frenzied .bob,.fx-ghostly .bob,.fam-spirit .bob,.fam-ooze .bob,.sfx-clumsiness .bob{animation:none !important}
   .sfx-speed .ghost{opacity:.15;transform:translateX(-10%)}
 }
+/* classes, talents and the Hall of Heroes */
+.cls-warrior{filter:none}.cls-knight{filter:hue-rotate(200deg) saturate(.8)}.cls-rogue{filter:hue-rotate(100deg) saturate(.7) brightness(.85)}.cls-sorcerer{filter:hue-rotate(270deg) saturate(1.3)}
+.pick .lead{margin:6px 0 12px}
+.clscards{display:grid;gap:8px}
+.clscard{display:flex;gap:10px;align-items:flex-start;text-align:left;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:8px;font-size:18px;line-height:1.15}
+.clscard img{width:56px;height:56px;image-rendering:pixelated;flex:none}
+.clscard b{font-size:24px}.clscard small{font-size:16px;color:var(--muted)}
+.clscard.sel{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
+.namebox{margin:12px 0 4px}.namerow{display:flex;gap:8px;margin-top:4px}
+.namerow input{flex:1;min-width:0;font:inherit;font-size:22px;padding:4px 8px;border:2px solid var(--frame);background:var(--panel2);color:var(--ink)}
+.clsbox{border:2px solid var(--line);background:var(--panel2);padding:8px;margin:8px 0;display:grid;gap:6px}
+.clsbox p{margin:0;font-size:18px;line-height:1.2}
+.tal{display:flex;gap:8px;align-items:center;border:2px solid var(--line);background:var(--panel);padding:6px 8px;margin-bottom:4px;font-size:18px;line-height:1.15}
+.tal.has{border-color:var(--good)}.tal.locked{opacity:.55}
+.tal .trk,.tal .tlv{flex:none;min-width:40px;font-size:18px;color:var(--muted)}
+.tal .btn.sm{min-height:36px;min-width:44px;flex:none}
+.tal.key{flex-wrap:wrap}.tal.key.open{border-color:var(--good)}
+.tal.key.open .btn{flex:1 1 100%;display:block;text-align:left;font-size:18px;line-height:1.15;padding:6px 8px}
+.tal.key.got{border-color:var(--good)}
+.hallrow{align-items:center;padding:6px 8px}.hallrow img{width:40px;height:40px;image-rendering:pixelated;flex:none;margin-right:8px}
+.skillbtn small{font-size:16px;opacity:.8}
 </style>
 </head>
 <body>
@@ -952,7 +973,7 @@ svg[shape-rendering]{display:block}
 <script>
 "use strict";
 /* ============ helpers ============ */
-const SAVE_KEY = 'affix-deep-v2';
+const SAVE_KEY = 'affix-deep-v3';
 const BAG_BASE = 20;
 const $ = s => document.querySelector(s);
 const rand = (a,b) => a + Math.random()*(b-a);
@@ -1967,20 +1988,160 @@ function addToBag(it){
 }
 function bagMax(){ return BAG_BASE + 2*perk('pack'); }
 function newGame(){
-  const equip = emptyEquip(); equip.weapon = mk('shortsword'); equip.body = mk('padded');
-  S = {v:2, hero:{lvl:1,xp:0,hp:1,gold:40,attr:{str:0,dex:0,vit:0,int:0,lck:0},points:0,equip,bag:[mk('flame')],belt:[Object.assign(mk('potion'),{qty:2})],deepest:0}, stash:[], shop:null, run:null, screen:'town', town:{}, perks:{}, rep:{}, quests:{}, mats:{}, townMigrated:true, intro:true};
-  S.hero.hp = heroStats().maxhp;
+  S = {v:3, hero:null, heroes:[], pickHero:true, stash:[], shop:null, run:null, screen:'town', town:{}, perks:{}, rep:{}, quests:{}, mats:{}, townMigrated:true, intro:true};
+  S.hero = makeHero('warrior'); S.hero.hp = heroStats().maxhp;   // a placeholder until a hero is picked
   S.shop = genShop();
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
-  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 2 && d.hero) { S = d; S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; });
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 3 && d.hero) { S = d; S.heroes = S.heroes || []; S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; });
         for(const b of Object.keys(S.quests||{})) S.quests[b] = S.quests[b].map(q => q.qv === 2 || questReady(q) ? q : genQuest(b, q.diff)); if(S.stones && Object.keys(S.stones).length) S.wallFound = true; { const b = S.hero.belt || []; S.hero.scrolls = S.hero.scrolls || []; for(const it of b.filter(x => IBASE[x.base].kind==='scroll')){ b.splice(b.indexOf(it),1); S.hero.scrolls.push(it); } packUp();
         for(const it of S.hero.bag.filter(isPacked)){ S.hero.bag.splice(S.hero.bag.indexOf(it),1); const pk = isScroll(it) ? 'scrolls' : 'belt', room = packCap(pk) - packCount(pk), q = it.qty||1;
           if(q <= room) addToBag(it); else { if(room > 0) addToBag(Object.assign({}, it, {uid:uid(), qty:room})); S.stash.push(Object.assign(it, {qty:q-Math.max(0,room)})); } } } if(S.run && (!S.run.floor || !S.run.floor.rooms)) S.run = null; if(!S.hero.attr){ S.hero.attr = {str:0,dex:0,vit:0,int:0,lck:0}; S.hero.points = POINTS_PER_LEVEL*(S.hero.lvl-1); } return true; } } }catch(e){}
   return false;
 }
 
+/* ============ heroes: classes, skills and talent trees ============
+   Each hero has a class. The class gives a head start in two attributes, starting gear, an active
+   skill (in place of Defend) and a passive that rewards the right armor. Each level gives a talent
+   point for the class's three branches; at levels 10, 20 and 30 the hero picks one of two keystones. */
+const CLASSES = {
+  warrior:{name:'Warrior', attr:{str:4, vit:2}, gear:{weapon:'greatsword', body:'padded'}, skill:'cleave', tint:0,
+    blurb:'Big weapons, big hits. Stands in the fight and swings until something falls.',
+    passive:'Weapon Master: two-handed weapons deal 15% more damage.'},
+  knight:{name:'Knight', attr:{vit:3, str:3}, gear:{weapon:'shortsword', shield:'roundshield', body:'chain', head:'helm'}, skill:'bash', tint:200,
+    blurb:'Heavy armor and a shield. Hard to kill, and stuns what it can’t outlast.',
+    passive:'Plate Bearer: each piece of heavy armor gives 8% more armor, and a shield adds 5% block.'},
+  rogue:{name:'Rogue', attr:{dex:4, lck:2}, gear:{weapon:'dagger', body:'leather', head:'cap'}, skill:'sidestep', tint:100,
+    blurb:'Light on their feet. Dodges, crits and poisons, and strikes first.',
+    passive:'Light Step: each piece of cloth or light armor gives +2% dodge and +1% critical chance; heavy armor costs 4% dodge per piece.'},
+  sorcerer:{name:'Sorcerer', attr:{int:5, lck:1}, gear:{weapon:'staff', body:'robe', head:'hood'}, skill:'bolt', tint:270,
+    blurb:'Fragile, but their spells never miss and ignore armor. Scrolls hit far harder in their hands.',
+    passive:'Arcane Robes: each piece of cloth gives +8% spell power; heavy armor costs 10% spell power per piece.'}
+};
+const SKILLS = {
+  cleave:{name:'Cleave', cd:3, desc:'A heavy swing for 180% damage.'},
+  bash:{name:'Shield Bash', cd:4, desc:'Hit for full damage and stun the monster: it loses its next turn, along with any blow it was winding up.'},
+  sidestep:{name:'Sidestep', cd:3, desc:'Dodge the next attack completely, and your next hit is a sure critical.'},
+  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 140% damage, boosted by spell power. It never misses and ignores armor.'}
+};
+/* talents: [id, name, max ranks, points needed in the branch, effect per rank, description] */
+const T = (id, name, max, req, fx, desc) => ({id, name, max, req, fx, desc});
+const TALENTS = {
+  warrior:[
+    {name:'Slaughter', list:[
+      T('brutality','Brutality',5,0,{dmgPct:3},r => `+${3*r}% damage`),
+      T('cleaver','Cleaver',3,2,{skillDmgPct:20},r => `Cleave deals +${20*r}% damage`),
+      T('deepwounds','Deep Wounds',1,4,{bleedOnCrit:1},() => 'Critical hits make the monster bleed for 3 turns'),
+      T('executioner','Executioner',3,7,{execPct:15},r => `+${15*r}% damage to monsters below 30% health`),
+      T('bloodlust','Bloodlust',2,10,{killHealPct:5},r => `Each kill heals ${5*r}% of your max health`)]},
+    {name:'Endurance', list:[
+      T('thickskin','Thick Skin',5,0,{hpPct:3},r => `+${3*r}% max health`),
+      T('ironwill','Iron Will',3,2,{dmgTakenPct:3},r => `Take ${3*r}% less damage`),
+      T('secondwind','Second Wind',1,4,{secondWind:25},() => 'Once per fight, dropping below 30% health heals you 25%'),
+      T('unbreakable','Unbreakable',1,7,{noSlow:1},() => 'You can’t be slowed'),
+      T('laststand','Last Stand',1,10,{lastStand:1},() => 'Once per run, a killing blow leaves you at 1 health instead')]},
+    {name:'Weapons', list:[
+      T('keenedge','Keen Edge',5,0,{crit:2},r => `+${2*r}% critical chance`),
+      T('momentum','Momentum',3,2,{spd:4},r => `+${4*r} speed`),
+      T('sunder','Sunder',1,4,{cleaveSunder:1},() => 'Cleave breaks the monster’s armor (−50%) for 3 turns'),
+      T('heavyhands','Heavy Hands',2,7,{skillCd:1},r => `Cleave’s cooldown is ${r} turn${r>1?'s':''} shorter`),
+      T('savage','Savage',2,10,{critDmg:25},r => `Critical hits deal +${25*r}% damage`)]}],
+  knight:[
+    {name:'Bulwark', list:[
+      T('platemaster','Plate Master',5,0,{armorPct:4},r => `+${4*r}% armor`),
+      T('shieldwall','Shield Wall',3,2,{block:4},r => `+${4*r}% block`),
+      T('retribution','Retribution',3,4,{thorns:8},r => `Reflect ${8*r}% of the damage you take`),
+      T('stalwart','Stalwart',1,7,{dmgTakenPct:6, noSlow:1},() => 'Take 6% less damage, and you can’t be slowed'),
+      T('fortress','Fortress',2,10,{blockHealPct:3},r => `Each block heals ${3*r}% of your max health`)]},
+    {name:'Vow', list:[
+      T('holyvigor','Holy Vigor',5,0,{hpPct:3},r => `+${3*r}% max health`),
+      T('purity','Purity',1,2,{noPoison:1},() => 'Poison and curses can’t take hold of you'),
+      T('smite','Smite the Unholy',3,4,{vsUnholyPct:10},r => `+${10*r}% damage to undead, spirits, demons and horrors`),
+      T('layonhands','Lay on Hands',1,7,{secondWind:30},() => 'Once per fight, dropping below 30% health heals you 30%'),
+      T('martyr','Martyr',1,10,{lastStand:1},() => 'Once per run, a killing blow leaves you at 1 health instead')]},
+    {name:'Discipline', list:[
+      T('swordtraining','Sword Training',5,0,{dmgPct:2},r => `+${2*r}% damage`),
+      T('heavybash','Heavy Bash',3,2,{skillDmgPct:25},r => `Shield Bash deals +${25*r}% damage`),
+      T('quickbash','Quick Bash',2,4,{skillCd:1},r => `Shield Bash’s cooldown is ${r} turn${r>1?'s':''} shorter`),
+      T('concussion','Concussion',1,7,{stunExtra:1},() => 'Shield Bash stuns for 2 turns'),
+      T('vanguard','Vanguard',1,10,{firstStrike:1},() => 'You always act first in a fight')]}],
+  rogue:[
+    {name:'Shadows', list:[
+      T('elusive','Elusive',5,0,{dodge:2},r => `+${2*r}% dodge`),
+      T('ambush','Ambush',1,2,{firstStrike:1},() => 'You always act first in a fight'),
+      T('smoke','Smoke and Mirrors',1,4,{noBlind:1},() => 'You can’t be blinded'),
+      T('shadowstep','Shadowstep',2,7,{skillCd:1},r => `Sidestep’s cooldown is ${r} turn${r>1?'s':''} shorter`),
+      T('escape','Escape Artist',1,10,{fleeAlways:1},() => 'Fleeing always works')]},
+    {name:'Blades', list:[
+      T('precision','Precision',5,0,{crit:2},r => `+${2*r}% critical chance`),
+      T('lethality','Lethality',3,2,{critDmg:20},r => `Critical hits deal +${20*r}% damage`),
+      T('poisonblades','Poisoned Blades',1,4,{venomHits:1},() => 'Your hits poison the monster for 3 turns'),
+      T('backstab','Backstab',2,7,{skillDmgPct:50},r => `The sure critical after Sidestep deals +${50*r}% damage`),
+      T('assassinate','Assassinate',3,10,{execPct:15},r => `+${15*r}% damage to monsters below 30% health`)]},
+    {name:'Fortune', list:[
+      T('luckystar','Lucky Star',5,0,{goldPct:8},r => `+${8*r}% gold found`),
+      T('quickhands','Quick Hands',3,2,{potionPct:15},r => `Potions heal ${15*r}% more`),
+      T('lightfeet','Light Feet',3,4,{spd:4},r => `+${4*r} speed`),
+      T('opportunist','Opportunist',2,7,{vsImpairedPct:15},r => `+${15*r}% damage to slowed, blinded, stunned or poisoned monsters`),
+      T('pickpocket','Pickpocket',1,10,{extraDrop:1},() => 'Monsters drop an extra item a quarter of the time')]}],
+  sorcerer:[
+    {name:'Fire', list:[
+      T('kindling','Kindling',5,0,{spellAdd:6},r => `+${6*r}% spell power`),
+      T('ignite','Ignite',1,2,{boltBurn:1},() => 'Arcane Bolt sets the monster burning for 3 turns'),
+      T('combustion','Combustion',3,4,{vsBurningPct:12},r => `+${12*r}% damage to burning monsters`),
+      T('pyromania','Pyromania',2,7,{skillDmgPct:20},r => `Arcane Bolt deals +${20*r}% damage`),
+      T('wildfire','Wildfire',1,10,{boltBurnStrong:1},() => 'Ignite’s burning hits twice as hard')]},
+    {name:'Frost', list:[
+      T('icearmor','Ice Armor',5,0,{armorPct:5},r => `+${5*r}% armor`),
+      T('frostbite','Frostbite',1,2,{boltSlow:1},() => 'Arcane Bolt slows the monster for 2 turns'),
+      T('glacial','Glacial',3,4,{dmgTakenPct:3},r => `Take ${3*r}% less damage`),
+      T('shatter','Shatter',3,7,{vsImpairedPct:12},r => `+${12*r}% damage to slowed, blinded, stunned or poisoned monsters`),
+      T('coldsnap','Cold Snap',1,10,{boltStun:1},() => 'Arcane Bolt freezes the monster solid a quarter of the time: it loses its next turn')]},
+    {name:'Arcane', list:[
+      T('wisdom','Wisdom',5,0,{hpPct:3},r => `+${3*r}% max health`),
+      T('manashield','Mana Shield',3,2,{manaShieldPct:6},r => `Each fight starts with a shield that absorbs ${6*r}% of your max health`),
+      T('siphon','Siphon',2,4,{boltLeechPct:15},r => `Arcane Bolt heals you for ${15*r}% of its damage`),
+      T('scrollcraft','Scrollcraft',3,7,{scrollPct:12},r => `Scrolls are ${12*r}% stronger`),
+      T('focus','Focus',1,10,{skillCd:1},() => 'Arcane Bolt’s cooldown is 1 turn shorter')]}]
+};
+/* keystones: at levels 10, 20 and 30 pick one of two */
+const KEYSTONES = {
+  warrior:{10:[T('berserk','Berserker Rage',1,0,{lowHpDmgPct:30},() => 'Below half health you deal 30% more damage'), T('warcry','War Cry',1,0,{firstStrike:1},() => 'You always act first in a fight')],
+           20:[T('bloodpact','Blood Pact',1,0,{lifesteal:8, hpPct:-10},() => '+8% life steal, but 10% less max health'), T('juggernaut','Juggernaut',1,0,{armorPct:20, spd:-10},() => '+20% armor, but −10 speed')],
+           30:[T('shattering','Shattering Cleave',1,0,{cleaveStun:1},() => 'Cleave also stuns the monster for a turn'), T('titangrip','Titan’s Grip',1,0,{dmgPct:15},() => '+15% damage')]},
+  knight:{10:[T('bastion','Bastion',1,0,{armorPct:25, dmgPct:-10},() => '+25% armor, but 10% less damage'), T('crusader','Crusader',1,0,{vsUnholyPct:25},() => '+25% damage to undead, spirits, demons and horrors')],
+          20:[T('aegis','Aegis',1,0,{manaShieldPct:15},() => 'Each fight starts with a shield of faith that absorbs 15% of your max health'), T('zeal','Zeal',1,0,{spd:10, crit:5},() => '+10 speed and +5% critical chance')],
+          30:[T('avenger','Avenger',1,0,{thorns:25},() => 'Reflect 25% of the damage you take'), T('paragon','Paragon',1,0,{hpPct:15},() => '+15% max health')]},
+  rogue:{10:[T('shadowdance','Shadow Dance',1,0,{dodge:10},() => '+10% dodge'), T('deadlyaim','Deadly Aim',1,0,{crit:10},() => '+10% critical chance')],
+         20:[T('vanish','Vanish',1,0,{lastStand:1},() => 'Once per run, a killing blow leaves you at 1 health instead'), T('venomist','Venomist',1,0,{venomHits:1, venomPct:100},() => 'Your hits poison, and your poison hits twice as hard')],
+         30:[T('deathmark','Death Mark',1,0,{execPct:40},() => '+40% damage to monsters below 30% health'), T('phantom','Phantom',1,0,{skillCd:1, dodge:5},() => 'Sidestep’s cooldown is 1 turn shorter, and +5% dodge')]},
+  sorcerer:{10:[T('archmage','Archmage',1,0,{spellAdd:25},() => '+25% spell power'), T('battlemage','Battlemage',1,0,{dmgPct:15},() => '+15% damage with your weapon')],
+            20:[T('timewarp','Time Warp',1,0,{spd:15},() => '+15 speed'), T('barrier','Arcane Barrier',1,0,{manaShieldPct:20},() => 'Each fight starts with a shield that absorbs 20% of your max health')],
+            30:[T('overload','Overload',1,0,{skillDmgPct:60},() => 'Arcane Bolt deals +60% damage'), T('lichcraft','Lichcraft',1,0,{lifesteal:10, lastStand:1},() => '+10% life steal, and once per run a killing blow leaves you at 1 health')]}
+};
+const HERO_NAMES = {warrior:['Brannoc','Hilde','Torvald','Ragna','Osric','Gunnhild','Bjorn','Sigrun'], knight:['Aldric','Isolde','Gareth','Elowen','Percival','Rowena','Tristan','Maude'],
+  rogue:['Vex','Nim','Sable','Corin','Wren','Jory','Lark','Fennick'], sorcerer:['Morwen','Thessaly','Ilyan','Zora','Caspian','Ondine','Malachai','Seraphine']};
+const randomName = cls => pick(HERO_NAMES[cls]);
+function talentRank(id){ return ((S.hero && S.hero.tal) || {})[id] || 0; }
+function branchPoints(cls, bi){ return TALENTS[cls][bi].list.reduce((a,t) => a + talentRank(t.id), 0); }
+/* everything the hero's talents and keystones add up to */
+function heroTal(){
+  const h = S && S.hero, out = {}; if(!h || !h.cls) return out;
+  const add = (fx, r) => { for(const k in fx) out[k] = (out[k]||0) + fx[k]*r; };
+  for(const b of TALENTS[h.cls]) for(const t of b.list){ const r = talentRank(t.id); if(r) add(t.fx, r); }
+  for(const tier of [10,20,30]){ const id = (h.keys||{})[tier]; const t = id && KEYSTONES[h.cls][tier].find(x => x.id===id); if(t) add(t.fx, 1); }
+  return out;
+}
+function armorPieces(cls){ return SLOTS.map(sl => S.hero.equip[sl]).filter(it => it && IBASE[it.base].cls === cls).length; }
+/* a new hero: class bonuses, starting gear, a couple of potions */
+function makeHero(cls, name, gold){
+  const C = CLASSES[cls], equip = emptyEquip();
+  for(const [sl, base] of Object.entries(C.gear)) equip[sl] = mk(base);
+  const h = {name: name || randomName(cls), cls, lvl:1, xp:0, hp:1, gold: gold ?? 40, attr:{str:0,dex:0,vit:0,int:0,lck:0}, points:0, tp:0, tal:{}, keys:{},
+    equip, bag:[], belt:[Object.assign(mk('potion'), {qty:2})], scrolls:[mk('flame')], deepest:0, ways:{depths:[], abyss:[]}, kills:0, runs:0, bosses:[], born:new Date().toISOString().slice(0,10)};
+  return h;
+}
 /* ============ stats ============ */
 function applyMods(s, a, scale=1){
   if(a.mul) for(const k in a.mul){ if(s[k] !== undefined) s[k] *= a.mul[k]; }
@@ -2061,23 +2222,40 @@ function heroLedger(){
   const tot = k => (led[k]||[]).reduce((a,e) => a+e.v, 0);
   const items = SLOTS.filter(sl => h.equip[sl]).map(sl => ({sl, it:h.equip[sl], s:itemStats(h.equip[sl])}));
   const gear = k => { for(const g of items) if(g.s[k]) put(k, itemNameHtml(g.it), g.s[k], 'gear', {rarity:g.it.rarity, slot:SLOT_NAME[g.sl]}); };
-  for(const a of ATTR_KEYS){ put(a, 'Base', 5, 'base'); put(a, 'Points you spent', h.attr[a], 'points'); gear(a); }
+  const C = CLASSES[h.cls] || CLASSES.warrior, TL = heroTal();
+  for(const a of ATTR_KEYS){ put(a, 'Base', 5, 'base'); put(a, `${C.name} head start`, (C.attr||{})[a]||0, 'class'); put(a, 'Points you spent', h.attr[a], 'points'); gear(a); }
   const A = {}; for(const a of ATTR_KEYS) A[a] = Math.max(0, tot(a));
   put('maxhp', 'Base', 50, 'base'); put('maxhp', `Level ${L}`, 8*(L-1), 'level'); put('maxhp', `Vitality ${A.vit}`, (A.vit-5)*4, 'attr'); gear('maxhp');
   const tb = perk('blessing'); if(tb) put('maxhp', `Temple Blessing ${tb}`, Math.round(tot('maxhp')*.02*tb), 'town');
+  if(TL.hpPct) put('maxhp', 'Talents', Math.round(tot('maxhp')*TL.hpPct/100), 'talent');
   put('spell', `Intelligence ${A.int}`, (A.int-5)*3, 'attr'); gear('spell');
+  if(h.cls==='sorcerer'){ put('spell', 'Arcane Robes (cloth)', 8*armorPieces('cloth'), 'class'); put('spell', 'Arcane Robes (heavy armor)', -10*armorPieces('heavy'), 'class'); }
+  if(TL.spellAdd) put('spell', 'Talents', TL.spellAdd, 'talent');
   const magic = items.some(g => g.s.magic), venom = items.some(g => g.s.venom);
   put('atk', 'Base', 2, 'base'); put('atk', `Level ${L}`, L-1, 'level'); gear('atk');
   const raw = tot('atk');
   if(magic) put('atk', `Spell power ${tot('spell')}% (staff)`, Math.round(raw*tot('spell')/100), 'attr');
   else put('atk', `Strength ${A.str} (${sgn(strPct(A.str))}%)`, Math.round(raw*strPct(A.str)/100), 'attr');
+  if(h.cls==='warrior' && h.equip.weapon && IBASE[h.equip.weapon.base].two) put('atk', 'Weapon Master (two-handed)', Math.round(tot('atk')*.15), 'class');
+  if(TL.dmgPct) put('atk', 'Talents', Math.round(tot('atk')*TL.dmgPct/100), 'talent');
   put('def', `Level ${L}`, Math.floor((L-1)/2), 'level'); gear('def');
+  { const kp = h.cls==='knight' ? 8*armorPieces('heavy') : 0, ap = kp + (TL.armorPct||0); if(ap) put('def', kp ? 'Plate Bearer and talents' : 'Talents', Math.round(tot('def')*ap/100), kp ? 'class' : 'talent'); }
   put('spd', 'Base', 100, 'base'); put('spd', `Dexterity ${A.dex}`, Math.round((A.dex-5)*1.5), 'attr'); gear('spd');
+  if(TL.spd) put('spd', 'Talents', TL.spd, 'talent');
   put('crit', 'Base', 5, 'base'); put('crit', `Dexterity ${A.dex}`, r1((A.dex-5)*.3), 'attr'); put('crit', `Luck ${A.lck}`, r1((A.lck-5)*.5), 'attr'); gear('crit');
+  if(h.cls==='rogue') put('crit', 'Light Step', armorPieces('cloth') + armorPieces('light'), 'class');
+  if(TL.crit) put('crit', 'Talents', TL.crit, 'talent');
   put('dodge', 'Base', 5, 'base'); put('dodge', `Dexterity ${A.dex}`, r1((A.dex-5)*.6), 'attr'); gear('dodge');
+  if(h.cls==='rogue') put('dodge', 'Light Step', 2*(armorPieces('cloth') + armorPieces('light')) - 4*armorPieces('heavy'), 'class');
+  if(TL.dodge) put('dodge', 'Talents', TL.dodge, 'talent');
   gear('block');
+  if(h.cls==='knight' && h.equip.shield) put('block', 'Plate Bearer (shield)', 5, 'class');
+  if(TL.block) put('block', 'Talents', TL.block, 'talent');
   put('gold', `Luck ${A.lck}`, (A.lck-5)*2, 'attr'); gear('gold');
+  if(TL.goldPct) put('gold', 'Talents', TL.goldPct, 'talent');
   for(const k of ['lifesteal','thorns','regen','fire','xp']) gear(k);
+  if(TL.lifesteal) put('lifesteal', 'Talents', TL.lifesteal, 'talent');
+  if(TL.thorns) put('thorns', 'Talents', TL.thorns, 'talent');
   for(const b of ((S.run && S.run.boons) || [])){ const n = BOONS[b].name + ' (idol)';
     if(b==='bloodpact') put('atk', n, Math.round(tot('atk')*.25), 'idol');
     if(b==='greed') put('gold', n, 40, 'idol');
@@ -2110,7 +2288,7 @@ const R = () => S.run;
 function pbuffs(){ return S.run ? S.run.pb : {}; }
 function heroAtk(){ return heroStats().atk * (pbuffs().weak ? .7 : 1); }
 function heroDef(){ const pb = pbuffs(); return heroStats().def * (pb.corrode ? .5 : 1) + (pb.fort ? pb.fort.v : 0); }
-function heroSpd(){ const pb = pbuffs(), wet = S.run && S.run.floor && S.run.floor.pre==='flooded' ? .85 : 1; return Math.max(25, (heroStats().spd + (pb.haste ? pb.haste.v : 0)) * (pb.slow ? .6 : 1) * wet); }
+function heroSpd(){ const pb = Object.assign({}, pbuffs()); if(pb.slow && heroTal().noSlow) delete pb.slow; const wet = S.run && S.run.floor && S.run.floor.pre==='flooded' ? .85 : 1; return Math.max(25, (heroStats().spd + (pb.haste ? pb.haste.v : 0)) * (pb.slow ? .6 : 1) * wet); }
 function monSpd(){ const r = R(); return Math.max(25, monStats(r.mon).spd * (r.mb.slow ? .6 : 1)); }
 function monDef(){ const r = R(); return monStats(r.mon).def * (r.mb.harden ? 1.6 : 1) * (r.mb.sunder ? .5 : 1); }
 function calcDmg(atk, def){ return Math.max(1, Math.round(atk*rand(.85,1.15) * 30/(30+Math.max(0,def)))); }
@@ -2175,7 +2353,7 @@ function spawnWeight(k, depth, noQuest){
   return (b.w ?? 1) * (gap <= 3 ? 1 : Math.max(.008, Math.pow(.55, gap - 3))) * (noQuest ? 1 : questBoost(k));
 }
 function genMonster(depth, champion, opts={}){
-  let pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].min <= depth);
+  let pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].min <= depth && !MONSTERS[k].boss);
   if(opts.fams){ const p2 = pool.filter(k => opts.fams.includes(MONSTERS[k].fam)); if(p2.length) pool = p2; }
   const base = weighted(pool.map(k => ({k, w: spawnWeight(k, depth)}))).k, b = MONSTERS[base];
   const lvl = Math.max(1, depth + pick([-1,0,0,0,1]) + (champion?1:0) + (opts.lvl||0) + (S.run && S.run.abyss ? ABYSS_LVL : 0));
@@ -2251,7 +2429,8 @@ function updateHud(){
   h.hp = Math.min(h.hp, hs.maxhp);
   paintHp($('#hpFill'), h.hp/hs.maxhp);
   $('#hpTxt').textContent = `${Math.max(0,h.hp)}/${hs.maxhp}`;
-  $('#lvTxt').innerHTML = `Lv ${h.lvl}${h.points?' <span class="ptsdot">+'+h.points+'</span>':''}`;
+  const waiting = (h.points||0) + (h.tp||0) + keysWaiting();
+  $('#lvTxt').innerHTML = `Lv ${h.lvl}${waiting?' <span class="ptsdot">+'+waiting+'</span>':''}`;
   $('#xpFill').style.width = (h.xp/xpNeed(h.lvl)*100) + '%';
   $('#goldTxt').textContent = h.gold;
   syncMusicBtn();
@@ -2551,16 +2730,18 @@ function guildView(){
   const rec = [['Runs played', s.runs], ['Times died', s.deaths], ['Made it home', s.returns], ['Deepest floor', h.deepest], ['Most gold held', s.mostGold], ['Most gold lost', s.mostLost], ['Biggest hit', s.bestHit], ['Damage dealt', s.dealt], ['Damage taken', s.taken], ['Monsters slain', total], ['Chests opened', s.chests], ['Rooms explored', s.rooms], ['Quests completed', s.quests]];
   return `<div class="town"><button class="back" data-act="go" data-arg="town">${ICON.back} Emberhold</button>
     <h1 class="bname">Guild Hall</h1>${keeperHtml('guild')}
-    <p class="sub" style="margin-top:8px">These records count every run, even the ones you didn’t survive.</p>
+    <p class="sub" style="margin-top:8px">These records count every hero and every run, even the ones that didn’t come back.</p>
     <h3 class="section-h">Records</h3>
     <div class="statgrid">${rec.map(([l,v]) => statBox(l, Number(v||0).toLocaleString())).join('')}</div>
     <h3 class="section-h">Materials pouch</h3>
     ${mats.length ? `<p class="statline">${mats.map(([m,c]) => `<span>${MATS[m].name} <b>${c}</b></span>`).join('')}</p>` : '<p class="empty-note">Monsters drop materials for quests. Bring them home to keep them.</p>'}
+    <h3 class="section-h">Hall of Heroes <small class="sub">${(S.heroes||[]).length} fallen</small></h3>
+    ${heroesHtml()}
     <h3 class="section-h">Trophies <small class="sub">${Object.keys(bossRecord()).length} of ${Object.keys(BOSS_FLOOR).length} bosses${heroTitle() ? ` · your title: <b>${heroTitle()}</b>` : ''}</small></h3>
     ${trophyHtml()}
     <h3 class="section-h">Bestiary <small class="sub">${kills.length} of ${Object.keys(MONSTERS).length} species</small></h3>
     <button class="bestbtn" data-act="bestiary"><span class="bimgs">${kills.slice(0,5).map(([k]) => `<img src="${ART[k]}" alt="">`).join('') || '<img src="'+ART.rat+'" alt="" class="sil">'}</span><span><b>Open the Bestiary</b><br><span class="sub">Every species you’ve slain, its lore and abilities, and your mastery over it.</span></span></button>
-    <div class="foot"><button class="linkbtn" data-act="tipsAgain">Show the tutorial tips again</button><button class="linkbtn" data-act="resetAsk">Start a new character</button></div>
+    <div class="foot"><button class="linkbtn" data-act="tipsAgain">Show the tutorial tips again</button><button class="linkbtn" data-act="resetAsk">Start over from nothing</button></div>
   </div>`;
 }
 
@@ -2705,7 +2886,7 @@ function townView(){
   return `<div class="dun townmap">
     <div class="floorbar"><span>Emberhold</span><span>${h.deepest ? `Deepest: floor ${h.deepest}` : 'The last lit town'}</span></div>
     <div class="townwrap" id="townmap"><div class="townscene" style="background-image:url(${TOWN_BG})">${html}</div></div>
-    <div class="runfoot"><button class="footbtn" data-act="bag">${ICON.bag}<span>Inventory ${h.bag.length}/${bagMax()}</span></button><button class="footbtn" data-act="stats">${ICON.hero}<span>Character${h.points?` <span class="ptsdot">+${h.points}</span>`:''}</span></button></div>
+    <div class="runfoot"><button class="footbtn" data-act="bag">${ICON.bag}<span>Inventory ${h.bag.length}/${bagMax()}</span></button><button class="footbtn" data-act="stats">${ICON.hero}<span>Character${(h.points||0)+(h.tp||0)+keysWaiting() ? ` <span class="ptsdot">+${(h.points||0)+(h.tp||0)+keysWaiting()}</span>`:''}</span></button></div>
   </div>`;
 }
 function centerTown(){}
@@ -2822,7 +3003,7 @@ function hobTalk(id, done){
 }
 /* The opening story: plays once over the town when a new adventurer arrives. */
 const INTRO_STORY = [
-  ['narr', 'You walk into Emberhold with a short sword, a padded coat, and not much else.'],
+  ['narr', 'You walk into Emberhold with the gear on your back, and not much else.'],
   ['narr', 'Nobody here knows your name. Nobody knows where you’ve been, or what you did there.'],
   ['narr', 'Good deeds or bad, none of it followed you through the town gate. Here, you have no past at all.'],
   ['narr', 'But you’ve heard the stories. Everyone has. And standing in the square, you can feel it: the stories are true.'],
@@ -2879,7 +3060,8 @@ function keeperHtml(b, title){
 function render(){
   updateHud();
   const v = $('#view');
-  if(S.run) v.innerHTML = dungeonView();
+  if(S.pickHero) v.innerHTML = heroPickView();
+  else if(S.run) v.innerHTML = dungeonView();
   else if(S.screen==='shop') v.innerHTML = shopView();
   else if(S.screen==='tavern') v.innerHTML = tavernView();
   else if(S.screen==='guild') v.innerHTML = guildView();
@@ -2967,7 +3149,7 @@ function dungeonView(){
         ${monPanel(m, tags)}
       </div>
       <div class="youcard" id="youCard">
-        <div class="yav"><img src="${HERO_ART}" alt=""></div>
+        <div class="yav"><img src="${HERO_ART}" alt="" class="cls-${S.hero.cls}"></div>
         <div class="ymain"><div class="yname"><b>You</b><span class="ywarn">Low health!</span><span class="ylv">Lv ${S.hero.lvl}</span></div>
           <div class="mhp yhp"><b class="ylost" id="heroGhost" style="width:${youGhostPct(m)}%"></b><i id="heroHpFill"></i><span id="heroHpTxt"></span></div></div>
         <div class="floats" id="youFloat"></div>
@@ -2979,7 +3161,7 @@ function dungeonView(){
         <div class="quick" id="quick"></div>
         <div class="btns">
           <button class="btn primary" data-act="attack" id="bAttack">Attack</button>
-          <button class="btn" data-act="defend" id="bDefend">Defend</button>
+          <button class="btn skillbtn" data-act="skill" id="bSkill">${SKILLS[CLASSES[S.hero.cls].skill].name}</button>
           <button class="btn" data-act="flee" id="bFlee">Flee</button>
           <button class="btn" data-act="bag" id="bBag">Bag</button>
         </div>
@@ -3022,11 +3204,12 @@ function dungeonView(){
     </div>`;
   }
   if(r.phase==='dead'){
+    const h = S.hero, C = CLASSES[h.cls];
     return `<div class="dun"><div class="panel">
-      <h2>You died</h2><p class="lead">Slain on floor ${r.depth} by ${article(r.killer).toLowerCase()} ${r.killer}.</p>
-      <div class="rewards"><div class="reward"><b>${r.kills}</b><span>Monsters slain</span></div><div class="reward"><b>${S.hero.deepest}</b><span>Deepest floor</span></div></div>
-      <p class="empty-note">You lost ${r.lostItems} item${r.lostItems===1?'':'s'} from your bag and ${r.lostGold} gold. Your equipped gear and stash are safe. Quest progress and materials from this run are lost.${r.track && r.track.stones && r.track.stones.length ? ` <b class="down">The ${r.track.stones.map(stoneName).join(' and the ')} slipped back into the dark.</b>` : ''}${r.lostWall ? (r.wallKnown ? ` <b class="down">Back in town, the Old Wall shudders. ${r.lostWall === 1 ? 'Its stone falls' : `All ${r.lostWall} of its stones fall`} out and roll back into the deep.</b>` : ` <b class="down">The strange humming stone you left in town is gone.</b>`) : ''}</p>
-      <div class="stack"><button class="btn primary" data-act="deadToTown">Wake up in Emberhold</button></div>
+      <h2>${h.name} has fallen</h2><p class="lead">${h.name} the ${C.name}, level ${h.lvl}, was slain on floor ${r.depth}${r.abyss ? ' of the Abyss' : ''} by ${article(r.killer).toLowerCase()} ${r.killer}.</p>
+      <div class="rewards"><div class="reward"><b>${h.kills||0}</b><span>Monsters slain</span></div><div class="reward"><b>${h.deepest}</b><span>Deepest floor</span></div><div class="reward"><b>${h.runs||1}</b><span>Runs</span></div></div>
+      <p class="empty-note">Death is the end of every hero’s story. ${h.name}’s gear goes into the ground with them. Emberhold remembers: their name goes up in the Guild Hall, your stash and the town stay as they are, and ${r.estate} gold from their purse passes to whoever comes next.${r.track && r.track.stones && r.track.stones.length ? ` <b class="down">The ${r.track.stones.map(stoneName).join(' and the ')} slipped back into the dark.</b>` : ''}${r.lostWall ? (r.wallKnown ? ` <b class="down">Back in town, the Old Wall shudders. ${r.lostWall === 1 ? 'Its stone falls' : `All ${r.lostWall} of its stones fall`} out and roll back into the deep.</b>` : ` <b class="down">The strange humming stone you left in town is gone.</b>`) : ''}</p>
+      <div class="stack"><button class="btn primary" data-act="heroFalls">Their story ends</button></div>
     </div></div>`;
   }
   return '';
@@ -3034,13 +3217,14 @@ function dungeonView(){
 
 function runFooter(){
   const h = S.hero;
-  return `<div class="runfoot"><button class="footbtn" data-act="bag">${ICON.bag}<span>Inventory ${h.bag.length}/${bagMax()}</span></button><button class="footbtn" data-act="stats">${ICON.hero}<span>Character${h.points?` <span class="ptsdot">+${h.points}</span>`:''}</span></button></div>`;
+  return `<div class="runfoot"><button class="footbtn" data-act="bag">${ICON.bag}<span>Inventory ${h.bag.length}/${bagMax()}</span></button><button class="footbtn" data-act="stats">${ICON.hero}<span>Character${(h.points||0)+(h.tp||0)+keysWaiting() ? ` <span class="ptsdot">+${(h.points||0)+(h.tp||0)+keysWaiting()}</span>`:''}</span></button></div>`;
 }
 function canAct(){ const r = R(); return !!r && r.phase==='combat' && !busy && r.pg >= 100; }
 function statusChips(obj, isHero){
   const out = [];
   if(isHero){
-    if(obj.defend) out.push(['Defending','good']);
+    if(obj.evade) out.push(['Sidestep','good']);
+    if(obj.shieldHp > 0) out.push([`Shield ${obj.shieldHp}`,'good']);
     if(obj.poison) out.push([`Poisoned ${obj.poison.t}`,'bad']);
     if(obj.slow) out.push([`Slowed ${obj.slow.t}`,'bad']);
     if(obj.weak) out.push([`Cursed ${obj.weak.t}`,'bad']);
@@ -3050,6 +3234,8 @@ function statusChips(obj, isHero){
     if(obj.fort) out.push([`Fortified ${obj.fort.t}`,'good']);
     if(obj.haste) out.push([`Hasted ${obj.haste.t}`,'good']);
   } else {
+    if(obj.stun) out.push([`Stunned ${obj.stun.t}`,'good']);
+    if(obj.bleed) out.push([`Bleeding ${obj.bleed.t}`,'good']);
     if(obj.harden) out.push([`Hardened ${obj.harden.t}`,'bad']);
     if(obj.shield) out.push([`Shield ${obj.shield}`,'bad']);
     if(obj.poison) out.push([`Poisoned ${obj.poison.t}`,'good']);
@@ -3090,7 +3276,8 @@ function updateCombatUI(){
   $('#order').innerHTML = '<small>Next</small>' + predictOrder(7).map((x,i) => x==='p' ? `<div class="oc p ${i===0?'first':''}">You</div>` : mini.replace('class="oc"', `class="oc ${i===0?'first':''}"`)).join('');
   $('#log').innerHTML = r.log.map(l => `<li class="${logTone(l)}">${l}</li>`).join('');
   const ok = canAct();
-  for(const id of ['bAttack','bDefend','bFlee']) $('#'+id).disabled = !ok;
+  for(const id of ['bAttack','bFlee']) $('#'+id).disabled = !ok;
+  { const b = $('#bSkill'), cd = r.pb.cd||0, nm = SKILLS[CLASSES[S.hero.cls].skill].name; b.disabled = !ok || cd > 0; b.innerHTML = cd > 0 ? `${nm} <small>${cd}</small>` : nm; }
   const pots = consOf('potion'), scr = consOf('scroll'), n = L => L.reduce((a,x) => a + (x.qty||1), 0);
   $('#quick').innerHTML = `<button class="qs qpack" data-act="pack" data-arg="potion" ${ok && pots.length ? '' : 'disabled'}>${ICON.potion}<span>Potions (${n(pots)})</span></button>
     <button class="qs qpack" data-act="pack" data-arg="scroll" ${ok && scr.length ? '' : 'disabled'}>${ICON.scroll}<span>Scrolls (${n(scr)})</span></button>`;
@@ -3416,16 +3603,19 @@ function statGroup(k, label, unit, desc, total, entries, modTypes, raise, spent=
 function statsSheet(){
   const h = S.hero, {led, A} = heroLedger(), hs = heroStats();
   const spent = ATTR_KEYS.reduce((a,k)=>a+h.attr[k],0);
-  const attrs = ATTRS.map(([k,l]) => statGroup(k, l, '', ATTR_DESC[k], A[k], led[k]||[], ['gear','cap'], h.points>0, h.attr[k])).join('');
-  const derived = DERIVED.filter(([k]) => ALWAYS.has(k) || (led[k]||[]).length).map(([k,l,u,d]) => statGroup(k, l, u, d, hs[k], led[k]||[], ['attr','gear','cap','town','idol'], false)).join('');
+  const attrs = ATTRS.map(([k,l]) => statGroup(k, l, '', ATTR_DESC[k], A[k], led[k]||[], ['gear','cap','class'], h.points>0, h.attr[k])).join('');
+  const derived = DERIVED.filter(([k]) => ALWAYS.has(k) || (led[k]||[]).length).map(([k,l,u,d]) => statGroup(k, l, u, d, hs[k], led[k]||[], ['attr','gear','cap','town','idol','class','talent'], false)).join('');
   const pb = pbuffs(), fx = [];
   if(S.run && S.run.phase==='combat'){
     if(pb.weak) fx.push(['Cursed','Damage −30%','down']); if(pb.corrode) fx.push(['Corroded','Armor −50%','down']); if(pb.slow) fx.push(['Slowed','Speed −40%','down']);
-    if(pb.fort) fx.push(['Fortified',`Armor +${pb.fort.v}`,'up']); if(pb.haste) fx.push(['Hasted',`Speed +${pb.haste.v}`,'up']); if(pb.defend) fx.push(['Defending','Damage taken −50%','up']);
+    if(pb.fort) fx.push(['Fortified',`Armor +${pb.fort.v}`,'up']); if(pb.haste) fx.push(['Hasted',`Speed +${pb.haste.v}`,'up']); if(pb.evade) fx.push(['Sidestep','Dodges the next attack','up']);
   }
   const respec = !S.run && spent ? `<div class="stack"><button class="btn" data-act="respec" ${h.gold<respecCost()?'disabled':''}>Take back all ${spent} points for ${priceTag(respecCost())}</button></div>` : '';
-  return `<div class="grab"></div><h3 class="sheet-title">Character</h3>
+  const C = CLASSES[h.cls], Sk = SKILLS[C.skill], tw = (h.tp||0) + keysWaiting();
+  return `<div class="grab"></div><h3 class="sheet-title">${h.name} the ${C.name}</h3>
     <p class="sub">Level ${h.lvl}, ${h.xp} of ${xpNeed(h.lvl)} experience to level ${h.lvl+1}. Tap any stat to see what’s affecting it.</p>
+    <div class="clsbox"><p><b>${Sk.name}</b> (skill, recharges in ${skillCd()} turns): ${Sk.desc}</p><p class="sub">${C.passive}</p>
+      <button class="btn ${tw ? 'primary' : ''}" data-act="talents">Talents${tw ? ` <span class="ptsdot">+${tw}</span>` : ''}</button></div>
     ${h.points ? `<div class="pts">You have ${h.points} point${h.points===1?'':'s'} to spend. You get ${POINTS_PER_LEVEL} each level.</div>` : ''}
     <h3 class="section-h">Attributes</h3>
     <p class="sub legend">Green tag: points you’ve spent. Number in brackets: bonus or penalty from your gear.</p>
@@ -3438,6 +3628,55 @@ function statsSheet(){
     <div class="sheet-actions"><button class="btn" data-act="bag">Inventory</button><button class="btn" data-act="closeSheet">Close</button></div>`;
 }
 function respecCost(){ return 10*S.hero.lvl; }
+/* ---------- talents ---------- */
+function keysWaiting(){ const h = S.hero; if(!h || !h.cls) return 0; return [10,20,30].filter(t => h.lvl >= t && !(h.keys||{})[t]).length; }
+function talentRespecCost(){ return 25*S.hero.lvl; }
+function talentsSheet(){
+  const h = S.hero, C = CLASSES[h.cls], inFight = S.run && S.run.phase==='combat';
+  const keys = [10,20,30].map(tier => {
+    const got = (h.keys||{})[tier], opts = KEYSTONES[h.cls][tier];
+    if(got){ const t = opts.find(x => x.id===got); return `<div class="tal key got"><span class="tlv">Lv ${tier}</span><span><b>${t.name}</b><br><span class="sub">${t.desc(1)}</span></span></div>`; }
+    if(h.lvl < tier) return `<div class="tal key locked"><span class="tlv">Lv ${tier}</span><span class="sub">A choice between <b>${opts[0].name}</b> and <b>${opts[1].name}</b>.</span></div>`;
+    return `<div class="tal key open"><span class="tlv">Lv ${tier}</span><span>Choose one. It can only be undone by unlearning everything.</span>${opts.map(t => `<button class="btn sm" data-act="keystone" data-arg="${tier}|${t.id}" ${inFight?'disabled':''}><b>${t.name}</b><br><span class="sub">${t.desc(1)}</span></button>`).join('')}</div>`;
+  }).join('');
+  const branches = TALENTS[h.cls].map((b, bi) => {
+    const pts = branchPoints(h.cls, bi);
+    return `<h3 class="section-h">${b.name} <small class="sub">${pts} point${pts===1?'':'s'}</small></h3>` + b.list.map(t => {
+      const rk = talentRank(t.id), open = pts >= t.req, can = open && rk < t.max && (h.tp||0) > 0 && !inFight;
+      return `<div class="tal ${rk ? 'has' : ''} ${open ? '' : 'locked'}"><span class="trk">${rk}/${t.max}</span><span style="flex:1"><b>${t.name}</b><br><span class="sub">${t.desc(Math.max(1, rk))}${t.max > 1 && rk && rk < t.max ? ` (next: ${t.desc(rk+1)})` : ''}${open ? '' : ` · needs ${t.req} points in ${b.name}`}</span></span>${can ? `<button class="btn sm" data-act="learn" data-arg="${t.id}">+</button>` : ''}</div>`;
+    }).join('');
+  }).join('');
+  const spent = Object.values(h.tal||{}).reduce((a,v) => a+v, 0) + Object.keys(h.keys||{}).length;
+  return `<div class="grab"></div><h3 class="sheet-title">${C.name} talents</h3>
+    <p class="sub">You get a talent point every level. Deeper talents in a branch need points spent in it first.</p>
+    ${h.tp ? `<div class="pts">You have ${h.tp} talent point${h.tp===1?'':'s'} to spend.</div>` : ''}
+    <h3 class="section-h">Keystones</h3>${keys}
+    ${branches}
+    ${!S.run && spent ? `<div class="stack"><button class="btn" data-act="talentRespec" ${h.gold<talentRespecCost()?'disabled':''}>Unlearn every talent for ${priceTag(talentRespecCost())}</button></div>` : ''}
+    <div class="sheet-actions"><button class="btn" data-act="stats">Character</button><button class="btn" data-act="closeSheet">Close</button></div>`;
+}
+function rerenderTalents(){ const sh = $('#sheet'), top = sh.scrollTop; sh.innerHTML = talentsSheet(); sh.scrollTop = top; }
+/* ---------- a new hero ---------- */
+function heroPickView(){
+  const k = S.pickCls, last = (S.heroes||[])[0];
+  const cards = Object.entries(CLASSES).map(([ck, C]) => {
+    const Sk = SKILLS[C.skill];
+    return `<button class="clscard ${k===ck ? 'sel' : ''}" data-act="pickClass" data-arg="${ck}"><img src="${HERO_ART}" alt="" class="cls-${ck}"><span><b>${C.name}</b><br><span class="sub">${C.blurb}</span><br><small><b>${Sk.name}:</b> ${Sk.desc}</small><br><small>${C.passive}</small><br><small>Starts with ${Object.values(C.gear).map(b => IBASE[b].name.toLowerCase()).join(', ')}. ${Object.entries(C.attr).map(([a,v]) => `+${v} ${ATTRS.find(x => x[0]===a)[1]}`).join(', ')}.</small></span></button>`;
+  }).join('');
+  return `<div class="town pick"><h1 class="bname">${last ? 'A new hero' : 'Who are you?'}</h1>
+    <p class="lead">${last ? `Word of ${last.name}’s death reaches the road. A few days later, someone new walks through Emberhold’s gate.` : 'Someone new walks through Emberhold’s gate.'} Choose who they are. Death is the end of a hero, but the town remembers.</p>
+    <div class="clscards">${cards}</div>
+    ${k ? `<div class="namebox"><label for="heroName" class="sub">Name</label><div class="namerow"><input id="heroName" maxlength="18" value="${S.pickName||''}" autocomplete="off"><button class="btn sm" data-act="rerollName">Another</button></div></div>
+      <div class="stack"><button class="btn primary" data-act="beginHero">Begin as a ${CLASSES[k].name}</button></div>
+      ${S.estate ? `<p class="sub" style="text-align:center">${last.name} left ${S.estate} gold for you.</p>` : ''}` : '<p class="empty-note">Tap a class to choose it.</p>'}
+  </div>`;
+}
+function heroesHtml(){
+  const L = S.heroes || [];
+  if(!L.length) return '<p class="empty-note">No hero has fallen yet. When one does, their story is kept here.</p>';
+  return `<div class="rows">${L.map(x => `<div class="row hallrow"><img src="${HERO_ART}" alt="" class="cls-${x.cls}"><span style="flex:1"><b>${x.name}</b> <span class="sub">the ${CLASSES[x.cls].name}, level ${x.lvl}</span><br><span class="sub">Slain on floor ${x.floor}${x.abyss ? ' of the Abyss' : ''} by ${article(x.killer).toLowerCase()} ${x.killer}. ${x.kills} kills in ${x.runs} run${x.runs===1?'':'s'}, deepest floor ${x.deepest}.${x.bosses.length ? ` Slew ${x.bosses.map(b => MONSTERS[b].name).join(', ')}.` : ''}</span></span></div>`).join('')}</div>`;
+}
+
 function rerenderStats(){ const sh = $('#sheet'), top = sh.scrollTop; sh.innerHTML = statsSheet(); sh.scrollTop = top; }
 
 const TILE_WALL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAACKklEQVR42s1WS2vDMAxWTS6LnTSshNLuxQ5lbIdddtr//xE7jq6wEcKgWZXkuoNAaJKd9lKYDyEWeln+PsmzzcOLD3MAAIAeO/6327bZjQM+Pb/iYS91lqs7KWH50P+MA2Y+zNtml/uSfPXYKT1liYc9Gee+JEnztYX0cgBAqsoX5y4PQUt6j5roAHJ9t58qd3uIqHcuiw4QikruF/WaY6isJ7Z8Ahvb4WEfPZpylPuSjaPeo2cFgNnV9UYdP2UPAOOAF3mAk9c44OzycgXnXNmiXlOJQlExBMcBb+8fU3VQJSV+pPQzrp2tYLSmLCewKmIeh+lR/DDeFXtS2ThpFsUig4cUiPmcOJtE+fgnwFFC9djlvuSvgi+zjGlEgHQ+zDl4iqLRupE7/lmu7sh8Ua9lirOr643F/ul4J9sJ/fPzgPArL0BdFwN/Gu+8QlE1X1vCwjhgJr0TtNWWXMvrUfNAcqJtdopVTnU0mUu9vLENKjo2GEisyfqOHFkSKF+SDXLbY/fdfk70YxeKqseOgnNkBl+0xEqyqNcf728p9jg5r7mysvur7Ehfhb/IA0kspfQ8ONrf/988ULiemAdMCJocVl+NClLLLKjlJJFyH+Z2cqjL4Bg9dmTu6Clg2691YdttFGmESb5np5KSKdM/0Y0ysB5ZPxRVNLnkRKOQtiwpTuFhb2mc+9Kl3n7Rp2ruy7bZTTzxbOfPZECekeOA0tEppbf6pHZ2HvwCp8Tb2/DcAdUAAAAASUVORK5CYII=";
@@ -3920,7 +4159,7 @@ function floorIntro(){
   if(fl.pre) notes.push(['afx', FPRE[fl.pre].name, FPRE[fl.pre].desc]);
   if(fl.suf) notes.push(['afx', FSUF[fl.suf].name, FSUF[fl.suf].desc]);
   for(const b of (r.boons||[])) notes.push(['boon', BOONS[b].name, `${cap(BOONS[b].good)}, but ${BOONS[b].bad}.`]);
-  if(BOSS_FLOOR[d]) notes.push(['doom', 'Boss', `${MONSTERS[BOSS_FLOOR[d]].name} guards the stairs. Every few turns it winds up a heavy blow: Defend to take half.`]);
+  if(BOSS_FLOOR[d]) notes.push(['doom', 'Boss', `${MONSTERS[BOSS_FLOOR[d]].name} guards the stairs. Every few turns it winds up a heavy blow. Stun it, sidestep it, or be ready to heal.`]);
   else if(d % 3 === 0 || doomFloor(d)) notes.push(['warn', 'Champion', 'A champion guards the stairs on this floor.']);
   if(d >= 20 && S.wallFound && stoneToFind()) notes.push(['stone', 'Old stones', 'Somewhere this deep, a stone from the Old Wall could be hiding.']);
   if(!fl.pre && !fl.suf && !fl.doom) notes.push(['plain', 'No modifiers', 'An ordinary floor. Find the stairs, or explore for treasure.']);
@@ -3941,7 +4180,7 @@ function floorIntro(){
 }
 /* Waystones: reach a floor that's a multiple of 10 and make it home alive, and you can start runs there for a toll. */
 const wayToll = (d, abyss) => 2*d*d*(abyss ? 3 : 1);
-function waystones(abyss){ S.ways = S.ways || {depths:[], abyss:[]}; return S.ways[abyss ? 'abyss' : 'depths']; }
+function waystones(abyss){ const h = S.hero; h.ways = h.ways || {depths:[], abyss:[]}; return h.ways[abyss ? 'abyss' : 'depths']; }
 function enterDungeon(abyss, way){
   closeSheet();
   abyss = !!(abyss && S.abyss); way = way > 1 ? way : 0;
@@ -3953,7 +4192,7 @@ function enterDungeon(abyss, way){
   rollRunAffixes(S.run);
   newFloor(start);
   S.hero.deepest = Math.max(S.hero.deepest, start);
-  stats().runs++; runTrack().deepest = start;
+  stats().runs++; S.hero.runs = (S.hero.runs||0) + 1; runTrack().deepest = start;
   if(way) toast(`You pay the toll and step through the Waystone of floor ${way}, down to floor ${start}.`);
   save(); render(); $('#view').scrollTop = 0;
   floorIntro();
@@ -3962,9 +4201,12 @@ function startEncounter(src){
   const r = R();
   if(typeof src === 'string'){ r.monKey = src; r.mon = r.floor.rooms[src].m; } else { r.monKey = null; r.mon = src; }
   const champ = !!r.mon.champion;
-  r.pg = rand(0,25); r.mg = rand(0,45); r.mb = {}; r.pb.defend = false; r.phase = 'combat'; r.log = [];
+  r.pg = rand(0,25); r.mg = rand(0,45); r.mb = {}; r.phase = 'combat'; r.log = [];
+  const TL = heroTal(); r.pb.cd = 0; r.pb.swUsed = false; delete r.pb.evade; delete r.pb.surecrit;
+  r.pb.shieldHp = TL.manaShieldPct ? Math.round(heroStats().maxhp*TL.manaShieldPct/100) : 0;
   const n = monName(r.mon);
   log(champ ? `A champion blocks the stairs: <b>${n}</b>.` : `${article(n)} <b>${n}</b> appears.`);
+  if(TL.firstStrike){ r.pg = 100 + rand(1,10); r.mg = rand(0,20); }
   if(monStats(r.mon).ambush || (r.floor && (r.floor.pre==='dark' || hasDoom(r.floor,'lightless')))){ r.mg = 100 + rand(1,10); r.pg = rand(0,20); log('It strikes before you can react!'); }
   if(monStats(r.mon).rattle){ r.pb.slow = {t:2}; log('A dry rattle freezes you in place.'); }
   if(monStats(r.mon).snare){ r.pb.slow = {t:2}; log('You step straight into a snare.'); }
@@ -3991,8 +4233,9 @@ async function advance(){
   busy = false;
 }
 function playerTurnStart(){
-  const r = R(), pb = r.pb, hs = heroStats(), h = S.hero;
-  pb.defend = false;
+  const r = R(), pb = r.pb, hs = heroStats(), h = S.hero, TL = heroTal();
+  if(pb.cd > 0) pb.cd--;
+  if(TL.noSlow) delete pb.slow; if(TL.noBlind) delete pb.blind; if(TL.noPoison){ delete pb.poison; delete pb.weak; }
   if(hs.regen > 0 && h.hp < hs.maxhp){ const v = Math.max(1, Math.round(hs.maxhp*hs.regen/100)); h.hp = Math.min(hs.maxhp, h.hp+v); floatNum('+'+v,'hero','heal'); }
   if(hs.regen < 0 && h.hp > 1){ const v = Math.max(1, Math.round(hs.maxhp*-hs.regen/100)); h.hp = Math.max(1, h.hp-v); floatNum(MINUS+v,'hero'); }
   if(pb.poison){ h.hp -= pb.poison.d; floatNum(MINUS+pb.poison.d,'hero','poison'); log(`Poison burns you for ${pb.poison.d}.`); if(--pb.poison.t <= 0) delete pb.poison; }
@@ -4007,43 +4250,75 @@ function absorb(dmg){
 }
 function endPlayerAction(){
   const r = R(); r.pg -= 100;
-  if(S.hero.hp <= 0) return onDeath();
+  if(S.hero.hp <= 0){ onDeath(); if(r.phase !== 'combat') return; }
   if(r.mon.hp <= 0) return victory();
   save(); advance();
 }
+const UNHOLY = ['undead','spirit','demon','horror','aberration'];
+const impaired = mb => !!(mb.slow || mb.blind || mb.stun || mb.poison || mb.bleed);
+/* one blow from the hero: a plain attack, or a skill with its own multiplier.
+   o: {mult, noMiss, pierce, spell, skill} — returns {hit, dmg, crit} */
+function heroStrike(o={}){
+  const r = R(), m = r.mon, ms = monStats(m), hs = heroStats(), TL = heroTal(), pb = r.pb, mb = r.mb, h = S.hero;
+  const sure = !!pb.surecrit, noMiss = o.noMiss || sure;
+  if(!noMiss && pb.blind && Math.random() < .35){ log('Blinded, you swing at nothing.'); floatNum('Miss','mon','miss'); return {hit:false, dmg:0}; }
+  if(!noMiss && Math.random()*100 < monDodge(m, ms)){ log(`You swing, but ${short(m)} dodges.`); floatNum('Miss','mon','miss'); return {hit:false, dmg:0}; }
+  let mult = o.mult || 1;
+  if(o.skill || (sure && h.cls==='rogue')) mult *= 1 + (TL.skillDmgPct||0)/100;
+  if(o.spell) mult *= 1 + hs.spell/150;
+  let dmg = calcDmg(heroAtk()*mult, (hs.magic || o.pierce) ? 0 : monDef());
+  const crit = sure || Math.random()*100 < hs.crit; if(crit) dmg = Math.round(dmg*(1.75 + (TL.critDmg||0)/100));
+  if(sure) delete pb.surecrit;
+  let bonus = 0;
+  if(TL.execPct && m.hp < ms.hp*.3) bonus += TL.execPct;
+  if(TL.lowHpDmgPct && h.hp < hs.maxhp*.5) bonus += TL.lowHpDmgPct;
+  if(TL.vsUnholyPct && UNHOLY.includes(MONSTERS[m.base].fam)) bonus += TL.vsUnholyPct;
+  if(TL.vsImpairedPct && impaired(mb)) bonus += TL.vsImpairedPct;
+  if(TL.vsBurningPct && mb.burn) bonus += TL.vsBurningPct;
+  dmg = Math.ceil((dmg + hs.fire) * (1 + mastery(m.base).dmg/100) * (1 + bonus/100));
+  if(ms.hide) dmg = Math.max(1, Math.round(dmg*ms.hide));
+  if(isOoze(m) && !o.spell) dmg = Math.max(1, Math.round(dmg*.8));   // amorphous: blades sink in and don't cut
+  dmg = absorb(dmg);
+  m.hp -= dmg; trackHit(dmg);
+  if(dmg>0){ floatNum(dmg,'mon',crit?'crit':''); pulse($('#monWrap'),'hit'); }
+  const what = o.name ? `Your <b>${o.name}</b> ${crit ? '<b>crits</b>' : 'hits'} ${short(m)} for ${dmg}.` : crit ? `<b>Critical hit!</b> You strike ${short(m)} for ${dmg}.` : `You hit ${short(m)} for ${dmg}.`;
+  log(what);
+  if(hs.lifesteal && dmg>0){ const v = Math.max(1, Math.round(dmg*hs.lifesteal/100)); h.hp = Math.min(hs.maxhp, h.hp+v); floatNum('+'+v,'hero','heal'); }
+  if(hs.venom || TL.venomHits) mb.poison = {t:3, d:Math.max(1, Math.round(hs.atk*.2*(1 + (TL.venomPct||0)/100)))};
+  if(TL.bleedOnCrit && crit && m.hp > 0) mb.bleed = {t:3, d:Math.max(1, Math.round(dmg*.2))};
+  if(ms.thorns && dmg>0){ const t = Math.max(1, Math.floor(dmg*ms.thorns/100)); h.hp -= t; floatNum(MINUS+t,'hero'); log(`Thorns cut you for ${t}.`); }
+  return {hit:true, dmg, crit};
+}
 function playerAttack(){
   if(!canAct()) return;
-  const r = R(), m = r.mon, ms = monStats(m), hs = heroStats();
-  if(r.pb.blind && Math.random() < .35){ log('Blinded, you swing at nothing.'); floatNum('Miss','mon','miss'); }
-  else if(Math.random()*100 < monDodge(m, ms)){ log(`You swing, but ${short(m)} dodges.`); floatNum('Miss','mon','miss'); }
-  else{
-    let dmg = calcDmg(heroAtk(), hs.magic ? 0 : monDef());
-    const crit = Math.random()*100 < hs.crit; if(crit) dmg = Math.round(dmg*1.75);
-    dmg = Math.ceil((dmg + hs.fire) * (1 + mastery(m.base).dmg/100));
-    if(ms.hide) dmg = Math.max(1, Math.round(dmg*ms.hide));
-    if(isOoze(m)) dmg = Math.max(1, Math.round(dmg*.8));   // amorphous: blades sink in and don't cut
-    dmg = absorb(dmg);
-    m.hp -= dmg; trackHit(dmg);
-    if(dmg>0){ floatNum(dmg,'mon',crit?'crit':''); pulse($('#monWrap'),'hit'); }
-    log(crit ? `<b>Critical hit!</b> You strike ${short(m)} for ${dmg}.` : `You hit ${short(m)} for ${dmg}.`);
-    if(hs.lifesteal && dmg>0){ const v = Math.max(1, Math.round(dmg*hs.lifesteal/100)); S.hero.hp = Math.min(hs.maxhp, S.hero.hp+v); floatNum('+'+v,'hero','heal'); }
-    if(hs.venom) r.mb.poison = {t:3, d:Math.max(1, Math.round(hs.atk*.2))};
-    if(ms.thorns && dmg>0){ const t = Math.max(1, Math.floor(dmg*ms.thorns/100)); S.hero.hp -= t; floatNum(MINUS+t,'hero'); log(`Thorns cut you for ${t}.`); }
-  }
+  heroStrike();
   endPlayerAction();
 }
-function playerDefend(){
+function skillCd(){ const h = S.hero; return Math.max(1, SKILLS[CLASSES[h.cls].skill].cd - (heroTal().skillCd||0)); }
+function stunMon(t){ const r = R(); if(r.mon.hp <= 0) return; r.mb.stun = {t}; if(r.mb.windup){ delete r.mb.windup; log(`<b>The blow it was winding up is lost.</b>`); } floatNum('Stunned','mon','miss'); }
+function playerSkill(){
   if(!canAct()) return;
-  const r = R(), hs = heroStats();
-  r.pb.defend = true;
-  const v = Math.max(1, Math.round(hs.maxhp*.05)); S.hero.hp = Math.min(hs.maxhp, S.hero.hp+v); floatNum('+'+v,'hero','heal');
-  log('You raise your guard. Damage taken is halved until your next turn.');
+  const r = R(), pb = r.pb, mb = r.mb, h = S.hero, TL = heroTal(), k = CLASSES[h.cls].skill, Sk = SKILLS[k];
+  if(pb.cd > 0) return;
+  pb.cd = skillCd() + 1;   // ticks down at the start of each of your turns
+  if(k==='cleave'){ const o = heroStrike({mult:1.8, skill:true, name:Sk.name}); if(o.hit && r.mon.hp > 0){ if(TL.cleaveSunder){ mb.sunder = {t:3}; log('Its armor splits.'); } if(TL.cleaveStun) stunMon(1); } }
+  else if(k==='bash'){ const o = heroStrike({mult:1, skill:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
+  else if(k==='sidestep'){ pb.evade = true; pb.surecrit = true; log('You watch its shoulders and get ready to <b>sidestep</b>.'); floatNum('Ready','hero','heal'); }
+  else if(k==='bolt'){
+    const o = heroStrike({mult:1.4, skill:true, noMiss:true, pierce:true, spell:true, name:Sk.name});
+    if(o.hit && r.mon.hp > 0){
+      if(TL.boltBurn) mb.burn = {t:3, d:Math.max(1, Math.round(o.dmg*.15*(TL.boltBurnStrong ? 2 : 1)))};
+      if(TL.boltSlow) mb.slow = {t:2};
+      if(TL.boltStun && Math.random() < .25){ log('The monster freezes solid.'); stunMon(1); }
+    }
+    if(TL.boltLeechPct && o.dmg){ const hs = heroStats(), v = Math.min(hs.maxhp - h.hp, Math.round(o.dmg*TL.boltLeechPct/100)); if(v > 0){ h.hp += v; floatNum('+'+v,'hero','heal'); } }
+  }
   endPlayerAction();
 }
 function playerFlee(){
   if(!canAct()) return;
   const r = R();
-  const chance = Math.min(.8, Math.max(.15, .4 + (heroSpd()-monSpd())/250));
+  const chance = heroTal().fleeAlways ? 1 : Math.min(.8, Math.max(.15, .4 + (heroSpd()-monSpd())/250));
   if(Math.random() < chance){ toast('You escaped. It’s still there.'); r.fled = true; nextStep(); return; }
   log(`You try to flee, but ${short(r.mon)} cuts you off.`);
   endPlayerAction();
@@ -4051,15 +4326,17 @@ function playerFlee(){
 function monAttack(mult=1, ignoreArmor=false){
   const r = R(), m = r.mon, ms = monStats(m), hs = heroStats();
   pulse($('#monWrap'),'lunge');
+  const TL = heroTal();
+  if(r.pb.evade){ delete r.pb.evade; log(`You sidestep ${short(m)}.`); floatNum('Sidestep','hero','miss'); return 0; }
   if(r.mb.blind && Math.random() < .35){ log(`${cap(short(m))} swings blindly and misses.`); floatNum('Miss','hero','miss'); return 0; }
   if(Math.random()*100 < hs.dodge - ms.acc){ log(`You dodge ${short(m)}.`); floatNum('Dodged','hero','miss'); return 0; }
   if(ms.execute && S.hero.hp < hs.maxhp*.3){ mult *= 2; log(`${cap(short(m))} sees you falter.`); }
-  const taken = (hasBoon('bloodpact') ? 1.15 : 1) * (hasBoon('leech') ? 1.1 : 1) * (1 - mastery(m.base).guard/100);
+  const taken = (hasBoon('bloodpact') ? 1.15 : 1) * (hasBoon('leech') ? 1.1 : 1) * (1 - mastery(m.base).guard/100) * (1 - (TL.dmgTakenPct||0)/100);
   let dmg = calcDmgDown(ms.atk*mult*(r.mb.rally?1.3:1)*(r.mb.weak?.7:1)*taken, (ignoreArmor||ms.magichit) ? 0 : heroDef()*(ms.pierce?.5:1));
   const crit = Math.random()*100 < ms.crit; if(crit) dmg = Math.floor(dmg*1.5);
-  if(r.pb.defend) dmg = Math.max(1, Math.floor(dmg*.5));
   const blocked = Math.random()*100 < hs.block;
-  if(blocked) dmg = Math.max(0, Math.floor(dmg*.3));
+  if(blocked){ dmg = Math.max(0, Math.floor(dmg*.3)); if(TL.blockHealPct){ const v = Math.min(hs.maxhp - S.hero.hp, Math.round(hs.maxhp*TL.blockHealPct/100)); if(v > 0){ S.hero.hp += v; floatNum('+'+v,'hero','heal'); } } }
+  if(r.pb.shieldHp > 0 && dmg > 0){ const a = Math.min(r.pb.shieldHp, Math.floor(dmg)); r.pb.shieldHp -= a; dmg -= a; if(a) floatNum(`${a} warded`,'hero','miss'); }
   dmg = dmg > 0 ? Math.max(1, Math.floor(dmg)) : 0; S.hero.hp -= dmg; trackTaken(dmg); floatNum(blocked ? `Block ${dmg}` : MINUS+dmg,'hero',crit?'crit':(blocked?'miss':'')); if(dmg>0) ouch();
   log(blocked ? `You block ${short(m)}, taking only ${dmg}.` : `${cap(short(m))} ${crit?'<b>crits</b>':'hits'} you for ${dmg}.`);
   if(ms.lifesteal && dmg>0){ const v = Math.max(1, Math.round(dmg*ms.lifesteal/100)); m.hp = Math.min(ms.hp, m.hp+v); floatNum('+'+v,'mon','heal'); }
@@ -4071,6 +4348,7 @@ function monAttack(mult=1, ignoreArmor=false){
   if(ms.chill && dmg>0) r.pb.slow = {t:2};
   if(ms.corrode && dmg>0) r.pb.corrode = {t:3};
   if(hs.thorns && dmg>0){ const t = Math.max(1, Math.round(dmg*hs.thorns/100)); m.hp -= t; floatNum(t,'mon'); }
+  if(TL.secondWind && !r.pb.swUsed && S.hero.hp > 0 && S.hero.hp < hs.maxhp*.3){ r.pb.swUsed = true; const v = Math.round(hs.maxhp*TL.secondWind/100); S.hero.hp = Math.min(hs.maxhp, S.hero.hp + v); floatNum('+'+v,'hero','heal'); log(`<b>Second wind!</b> You recover ${v}.`); }
   return Math.max(dmg, blocked ? 1 : 0);
 }
 /* Spirits are incorporeal: weapons that ignore armor find them twice as easily. */
@@ -4192,7 +4470,9 @@ function monsterTurn(){
   if(ms.regen && m.hp < ms.hp){ const v = Math.max(1, Math.round(ms.hp*ms.regen/100)); m.hp = Math.min(ms.hp, m.hp+v); floatNum('+'+v,'mon','heal'); }
   if(mb.burn){ m.hp -= mb.burn.d; floatNum(mb.burn.d,'mon','crit'); log(`Flames lick at ${short(m)} for ${mb.burn.d}.`); if(--mb.burn.t <= 0) delete mb.burn; }
   if(mb.poison){ m.hp -= mb.poison.d; floatNum(mb.poison.d,'mon','poison'); log(`Poison eats at ${short(m)} for ${mb.poison.d}.`); if(--mb.poison.t <= 0) delete mb.poison; }
+  if(mb.bleed){ m.hp -= mb.bleed.d; floatNum(mb.bleed.d,'mon','crit'); log(`${cap(short(m))} bleeds for ${mb.bleed.d}.`); if(--mb.bleed.t <= 0) delete mb.bleed; }
   if(m.hp <= 0) return victory();
+  if(mb.stun){ log(`${cap(short(m))} is stunned and loses its turn.`); if(--mb.stun.t <= 0) delete mb.stun; for(const k of ['harden','slow','camo','rally','weak','blind','sunder']) if(mb[k] && --mb[k].t <= 0) delete mb[k]; return; }
   let used = m.boss ? bossTurn(r, m, ms) : false;
   if(!used && m.abilities.length && Math.random() < .32){
     const ok = m.abilities.filter(canUseAbility);
@@ -4211,7 +4491,8 @@ function xpScale(m){ const gap = S.hero.lvl - m.lvl; return gap <= 3 ? 1 : Math.
 function victory(){
   const r = R(), m = r.mon, ms = monStats(m), hs = heroStats();
   if(r.phase!=='combat') return;
-  r.phase = 'loot'; r.kills++;
+  r.phase = 'loot'; r.kills++; S.hero.kills = (S.hero.kills||0) + 1;
+  { const TL = heroTal(); if(TL.killHealPct){ const v = Math.min(hs.maxhp - S.hero.hp, Math.round(hs.maxhp*TL.killHealPct/100)); if(v > 0) S.hero.hp += v; } }
   const xp = Math.max(1, Math.round(ms.xp*(1+hs.xp/100)*xpScale(m)));
   const gold = Math.max(1, Math.round(ms.gold*rand(.8,1.25)*(1+hs.gold/100))) + (m.stolen||0);
   if(m.stolen) toast(`You got back the ${m.stolen} gold it stole.`);
@@ -4225,13 +4506,14 @@ function victory(){
   if(Math.random() < ch) items.push(genItem(m.lvl));
   if((m.rarity==='rare'||m.champion) && Math.random() < .55) items.push(genItem(m.lvl+1));
   if(Math.random() < .14) items.push(genItem(m.lvl,'potion'));
+  if(heroTal().extraDrop && Math.random() < .25) items.push(genItem(m.lvl));
   if(m.elite) items.unshift(rareItem(m.lvl + 1));
   if(m.boss){ items.unshift(rareItem(m.lvl + 2), rareItem(m.lvl + 2));
-    const rec = bossRecord(), first = !rec[m.base]; rec[m.base] = rec[m.base] || {kills:0, first:new Date().toISOString().slice(0,10)}; rec[m.base].kills++;
+    const rec = bossRecord(), first = !rec[m.base]; rec[m.base] = rec[m.base] || {kills:0, first:new Date().toISOString().slice(0,10)}; rec[m.base].kills++; S.hero.bosses = S.hero.bosses || []; if(!S.hero.bosses.includes(m.base)) S.hero.bosses.push(m.base);
     if(first) setTimeout(() => toast(`${MONSTERS[m.base].name} is slain! A trophy for the Guild Hall, and a new title: ${MONSTERS[m.base].boss.title}.`), 700); }
   r.loot = items;
   gainXp(xp);
-  r.pb.defend = false;   // poison, burning, curses and buffs carry on after the fight
+  delete r.pb.evade; delete r.pb.surecrit;   // poison, burning, curses and buffs carry on after the fight
   save();
   updateHud();
   const f = $('#monHpFill');
@@ -4245,21 +4527,23 @@ function gainXp(x){
   const h = S.hero; h.xp += x;
   let need = xpNeed(h.lvl);
   while(h.xp >= need){
-    h.xp -= need; h.lvl++; h.points = (h.points||0) + POINTS_PER_LEVEL;
+    h.xp -= need; h.lvl++; h.points = (h.points||0) + POINTS_PER_LEVEL; h.tp = (h.tp||0) + 1;
     const hs = heroStats(); h.hp = Math.min(hs.maxhp, h.hp + Math.round(hs.maxhp*.4));
-    toast(`Level ${h.lvl}. You have ${h.points} stat points to spend.`);
+    toast([10,20,30].includes(h.lvl) ? `Level ${h.lvl}! A keystone talent is waiting for you in the Character sheet.` : `Level ${h.lvl}. ${h.points} stat points and ${h.tp} talent point${h.tp>1?'s':''} to spend.`);
     need = xpNeed(h.lvl);
   }
 }
 function onDeath(){
   const r = R(); if(r.phase==='dead') return;
+  if(heroTal().lastStand && !r.lsUsed && r.phase==='combat'){ r.lsUsed = true; S.hero.hp = 1; log('<b>Not yet.</b> You refuse to fall, and stand with 1 health.'); floatNum('Last stand','hero','heal'); updateHud(); return; }
   r.phase = 'dead'; S.hero.hp = 0; updateHud();
   r.killer = monName(r.mon);
-  r.lostItems = S.hero.bag.length; r.lostGold = Math.floor(S.hero.gold*(.5 - .05*perk('vault')));
+  // death ends the hero: their gear goes into the ground with them, and part of their purse passes on
+  r.estate = Math.floor(S.hero.gold*(.3 + .05*perk('vault'))); r.lostGold = S.hero.gold - r.estate;
   { const st = stats(); st.deaths++; st.mostLost = Math.max(st.mostLost, r.lostGold); }
-  r.lostItems += beltCount(); S.hero.bag = []; S.hero.belt = []; S.hero.scrolls = [];
-  // until the Abyss is open, any death empties the Old Wall
-  if(!S.abyss && S.stones && Object.keys(S.stones).length){ r.lostWall = Object.keys(S.stones).length; r.wallKnown = !!S.wallFound; S.stones = {}; S.hobTalk = S.wallFound && stonesPlaced() === 0 && r.lostWall ? 'emptied' : null; } S.hero.gold -= r.lostGold;
+  // the Old Wall and the Abyss belong to one hero: their death empties it
+  S.abyss = false;
+  if(S.stones && Object.keys(S.stones).length){ r.lostWall = Object.keys(S.stones).length; r.wallKnown = !!S.wallFound; S.stones = {}; S.hobTalk = S.wallFound && stonesPlaced() === 0 && r.lostWall ? 'emptied' : null; }
   save();
   busy = true;
   setTimeout(()=>{ busy = false; closeSheet(); render(); }, window.__fast ? 0 : 700);
@@ -4313,7 +4597,7 @@ function useItem(id){
   const hs = heroStats();
   if(b.kind==='potion'){
     const starve = (S.run && S.run.floor && hasDoom(S.run.floor,'starving') ? .5 : 1) * (hasBoon('greed') ? .7 : 1);
-    const amt = Math.max(0, Math.min(Math.round(s.heal*starve), hs.maxhp - h.hp)); h.hp += amt;
+    const amt = Math.max(0, Math.min(Math.round(s.heal*starve*(1 + (heroTal().potionPct||0)/100)), hs.maxhp - h.hp)); h.hp += amt;
     floatNum('+'+amt,'hero','heal');
     const extra = [];
     if(S.run){ const pb = S.run.pb;
@@ -4329,7 +4613,7 @@ function useItem(id){
     if(s.escape){ toast('You read the Escape Scroll and slip away.'); r.fled = true; nextStep(); return; }
     readScroll(it, s, inCombat);
     if(!inCombat){ save(); render(); return; }
-    if(s.quick){ if(S.hero.hp <= 0) return onDeath(); if(r.mon.hp <= 0) return victory(); updateCombatUI(); save(); return; }
+    if(s.quick){ if(S.hero.hp <= 0){ onDeath(); if(r.phase !== 'combat') return; } if(r.mon.hp <= 0) return victory(); updateCombatUI(); save(); return; }
   }
   endPlayerAction();
 }
@@ -4339,9 +4623,9 @@ function readScroll(it, s, inCombat){
   const out = [];
   if(s.backlash){ const d = Math.max(1, Math.round(hs.maxhp*s.backlash/100)); h.hp = Math.max(1, h.hp - d); floatNum(MINUS+d,'hero'); out.push(`It takes ${d} of your health`); }
   if(s.fizzle && Math.random()*100 < s.fizzle){ log(`The ${name} fizzles into ash.`); if(!inCombat) toast(`The ${name} fizzles into ash.`); return; }
-  let total = 0;
+  let total = 0; const sp = 1 + (heroTal().scrollPct||0)/100;
   for(let rep=0; rep < (s.echo ? 2 : 1); rep++){
-    const mult = rep ? .6 : 1;
+    const mult = (rep ? .6 : 1) * sp;
     const backfire = s.backfire && Math.random()*100 < s.backfire;
     if(s.dmg && m){
       let d = Math.round(s.dmg*mult*(1+hs.spell/100));
@@ -4429,7 +4713,7 @@ const ACT = {
   go: a => { if(a !== S.screen && (TOWNFOLK[a] || a==='cellar')) delete greetNow[a]; if(a==='cellar' && !S.wallFound) a = 'tavern'; S.screen = a; if(a==='shop') shopTab = 'buy'; save(); render(); $('#view').scrollTop = 0; if(a==='tavern') setTimeout(maybeHobTalk, 250); },
   enter: () => enterDungeon(),
   attack: () => playerAttack(),
-  defend: () => playerDefend(),
+  skill: () => playerSkill(),
   flee: () => playerFlee(),
   use: a => useItem(a),
   bag: () => openSheet(bagSheet(),'bag'),
@@ -4465,7 +4749,25 @@ const ACT = {
   floorInfo: () => openSheet(floorInfoSheet()),
   mbuy: a => { const o = merchantRoom(); if(!o) return; const f = findIn(o.items, a); if(!f) return; const p = merchantPrice(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; o.items.splice(f.i,1); addToBag(f.it); toast(`Bought ${itemName(f.it)}.`); save(); updateHud(); openSheet(merchantSheet(o),'merchant'); },
   toTown: () => { const notes = bankRun(); stats().returns++; if(!(S.tips||{}).home) S.tipHome = true; goTown(notes.length ? `Home safe. ${notes.slice(0,3).join('. ')}.` : 'You return to Emberhold. Sell your loot at the shop.'); },
-  deadToTown: () => { S.hero.hp = Math.round(heroStats().maxhp*.5); goTown(); },
+  heroFalls: () => { const h = S.hero, r = R(); if(!r || r.phase!=='dead') return;
+    S.heroes = S.heroes || []; S.heroes.unshift({name:h.name, cls:h.cls, lvl:h.lvl, deepest:h.deepest, kills:h.kills||0, runs:h.runs||1, bosses:(h.bosses||[]).slice(), killer:r.killer, floor:r.depth, abyss:!!r.abyss, born:h.born, died:new Date().toISOString().slice(0,10)});
+    S.estate = r.estate || 0; S.pickHero = true; S.pickCls = null; S.pickName = ''; S.run = null; S.screen = 'town'; busy = false; closeSheet(); save(); render(); $('#view').scrollTop = 0; },
+  pickClass: k => { if(!CLASSES[k]) return; const inp = $('#heroName'), typed = inp && inp.value.trim(); if(!typed || S.pickAuto) { S.pickName = randomName(k); S.pickAuto = true; } else S.pickName = typed; S.pickCls = k; save(); render(); },
+  rerollName: () => { if(!S.pickCls) return; S.pickName = randomName(S.pickCls); S.pickAuto = true; render(); },
+  beginHero: () => { const k = S.pickCls; if(!k) return; const inp = $('#heroName'), name = ((inp && inp.value) || '').replace(/[<>&"]/g,'').trim().slice(0,18) || randomName(k);
+    S.hero = makeHero(k, name, 40 + (S.estate||0)); S.hero.hp = heroStats().maxhp;
+    const inh = S.estate; delete S.pickHero; delete S.pickCls; delete S.pickName; delete S.pickAuto; delete S.estate;
+    S.screen = 'town'; S.shop = genShop(); save(); render(); $('#view').scrollTop = 0;
+    toast(S.heroes.length ? `${name} the ${CLASSES[k].name} arrives in Emberhold${inh ? `, with ${inh} gold left by ${S.heroes[0].name}` : ''}.` : `${name} the ${CLASSES[k].name} arrives in Emberhold.`); },
+  talents: () => openSheet(talentsSheet(),'talents'),
+  learn: id => { const h = S.hero; if(S.run && S.run.phase==='combat'){ toast('You can’t learn talents mid-fight.'); return; }
+    for(const [bi, b] of TALENTS[h.cls].entries()){ const t = b.list.find(x => x.id===id); if(!t) continue;
+      if((h.tp||0) < 1 || talentRank(id) >= t.max || branchPoints(h.cls, bi) < t.req) return;
+      h.tal[id] = talentRank(id) + 1; h.tp--; h.hp = Math.min(h.hp, heroStats().maxhp); save(); updateHud(); rerenderTalents(); return; } },
+  keystone: arg => { const h = S.hero, [tier, id] = arg.split('|'); if(S.run && S.run.phase==='combat'){ toast('You can’t choose a keystone mid-fight.'); return; }
+    if(h.lvl < +tier || (h.keys||{})[tier] || !KEYSTONES[h.cls][tier].find(x => x.id===id)) return;
+    h.keys = h.keys || {}; h.keys[tier] = id; h.hp = Math.min(h.hp, heroStats().maxhp); save(); updateHud(); rerenderTalents(); },
+  talentRespec: () => { const h = S.hero, c = talentRespecCost(); if(S.run || h.gold < c) return; let n = 0; for(const k in h.tal) n += h.tal[k]; h.tal = {}; h.keys = {}; h.tp = (h.tp||0) + n; h.gold -= c; h.hp = Math.min(h.hp, heroStats().maxhp); toast(`${n} talent points returned, and your keystones can be chosen again.`); save(); updateHud(); rerenderTalents(); },
   shopTab: a => { shopTab = a; render(); },
   buy: a => { const f = findIn(S.shop.items, a); if(!f) return; const p = itemValue(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; S.shop.items.splice(f.i,1); addToBag(f.it); closeSheet(); toast(`Bought ${itemName(f.it)}.`); save(); render(); },
   buyStaple: a => { const it = mk(a, stapleLvl()); const p = itemValue(it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(it)) return noRoom(it); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
@@ -4476,7 +4778,7 @@ const ACT = {
   restFree: () => { if(S.stabled) return; S.stabled = true; const mx = heroStats().maxhp; S.hero.hp += Math.ceil((mx - S.hero.hp)/2); toast('The straw is itchy, but you feel better.'); save(); render(); },
   store: a => { const f = findIn(S.hero.bag, a); if(!f) return; S.hero.bag.splice(f.i,1); S.stash.push(f.it); closeSheet(); save(); render(); },
   retrieve: a => { const f = findIn(S.stash, a); if(!f) return; if(!roomFor(f.it)) return noRoom(f.it); S.stash.splice(f.i,1); addToBag(f.it); closeSheet(); save(); render(); },
-  resetAsk: () => openSheet(`<div class="grab"></div><h3 class="sheet-title">Start a new character?</h3><p class="lead" style="margin-top:8px">This erases your level, gold, gear and stash.</p><div class="sheet-actions"><button class="btn" data-act="closeSheet">Keep playing</button><button class="btn primary" data-act="reset">Start over</button></div>`),
+  resetAsk: () => openSheet(`<div class="grab"></div><h3 class="sheet-title">Start over completely?</h3><p class="lead" style="margin-top:8px">This erases everything: your hero, the town’s progress, your stash and the Hall of Heroes.</p><div class="sheet-actions"><button class="btn" data-act="closeSheet">Keep playing</button><button class="btn primary" data-act="reset">Start over</button></div>`),
   openVault: () => { const r = R(), fl = r.floor, rm = fl.rooms[fl.cur]; if(rm.t!=='vault' || rm.done || !fl.hasKey) return;
     rm.done = true; const L = r.depth + 1, items = [rareItem(L), genItem(L)]; if(Math.random() < .5) items.push(genItem(L, 'scroll'));
     const gold = Math.round(rand(20,35)*r.depth*(1+heroStats().gold/100)); S.hero.gold += gold;
@@ -4961,7 +5263,7 @@ const TIPS = [
   {id:'dead', when: r => r && r.phase==='dead', title:'You died',
     text:'Dying costs you everything in your bag, your potions and scrolls, and half your gold. You keep your level, your equipped gear and anything stored in the Tavern stash. Wake up, patch yourself up, and try again.'},
   {id:'fight', when: r => r && r.phase==='combat', title:'Fighting',
-    text:'Fights go in turns, and the Next row shows who acts next. <b>Attack</b> to hit, <b>Defend</b> to take half damage from the next blow, or <b>Flee</b> back the way you came. The <b>Potions</b> button heals you. Your card under the monster shows your health. Watch it: if it runs out, you die.'},
+    text:'Fights go in turns, and the Next row shows who acts next. <b>Attack</b> to hit, use your class <b>skill</b> (the button in the middle; it needs a few turns to recharge), or <b>Flee</b> back the way you came. The <b>Potions</b> button heals you. Your card under the monster shows your health. Watch it: if it runs out, you die.'},
   {id:'loot', when: r => r && r.phase==='loot', title:'Loot',
     text:'Tap an item to compare it with what you’re wearing, and equip it if it’s better. Take what you want, then keep exploring. Anything you leave behind is gone.'},
   {id:'stairs', when: r => r && r.phase==='explore' && r.floor && (r.floor.rooms[r.floor.cur]||{}).t==='stairs', title:'The stairs',
@@ -4980,7 +5282,7 @@ const TIPS = [
     text:'Tap any building to go inside. The <b>Dungeon Gate</b> takes you down. Along the top are your health, level, bag and gold. A good start: look around the Shop, then head through the Dungeon Gate and try the first floor.'}
 ];
 function tutorTick(){
-  if(!S || S.intro || S.tipsOff) return;
+  if(!S || S.intro || S.tipsOff || S.pickHero) return;
   if(document.querySelector('.vn,.floorpop,.tip') || sheetOpen() || moving || busy) return;
   S.tips = S.tips || {};
   const r = S.run, t = TIPS.find(x => !S.tips[x.id] && x.when(r));
@@ -5018,10 +5320,10 @@ function readSave(text){
   let d;
   try{ d = JSON.parse(text); }catch(e){ d = JSON.parse(decodeURIComponent(escape(atob(text.replace(/\s+/g,''))))); }
   const sv = d && d.game === 'affix-deep' ? d.save : d;
-  if(!sv || sv.v !== 2 || !sv.hero) throw new Error('not a save');
+  if(!sv || sv.v !== 3 || !sv.hero) throw new Error('not a save');
   return sv;
 }
-function saveSummary(sv){ return `Level ${sv.hero.lvl}, deepest floor ${sv.hero.deepest||1}, ${sv.hero.gold} gold`; }
+function saveSummary(sv){ return `${sv.hero.name || 'A hero'}, level ${sv.hero.lvl}, deepest floor ${sv.hero.deepest||1}, ${sv.hero.gold} gold`; }
 function loadSaveSheet(){
   return `<div class="grab"></div><h3 class="sheet-title">Load a save</h3>
     <p class="lead" style="margin-top:6px">Pick a save file, or paste a save code. <b class="down">This replaces your current character</b> (${saveSummary(S)}).</p>
@@ -5102,7 +5404,7 @@ function questGuideSheet(b, id){
   } else if(q.kind==='gold'){
     body = `<p class="lead" style="margin-top:6px">Earn ${q.need} gold in a single run and walk home alive. Deeper floors pay more per fight, chests and vaults help, and selling loot in town doesn’t count: only gold you bring back.</p>`;
   } else if(q.kind==='depth'){
-    body = `<p class="lead" style="margin-top:6px">Reach floor ${q.need} and make it back to town alive. ${(S.ways && S.ways.depths || []).length ? `Your Waystones can start you deeper (${S.ways.depths.map(w => 'floor '+(w+1)).join(', ')}).` : 'Waystones on every 10th floor let future runs start deeper.'}</p>`;
+    body = `<p class="lead" style="margin-top:6px">Reach floor ${q.need} and make it back to town alive. ${waystones(false).length ? `Your Waystones can start you deeper (${waystones(false).map(w => 'floor '+(w+1)).join(', ')}).` : 'Waystones on every 10th floor let future runs start deeper.'}</p>`;
   } else if(q.kind==='rooms'){
     body = `<p class="lead" style="margin-top:6px">Step into ${q.need} rooms you haven’t explored before, across any runs, and come home alive. Clearing whole floors instead of rushing the stairs gets there fastest.</p>`;
   }
@@ -5121,7 +5423,7 @@ function questTracker(){
 }
 /* ============ bosses ============
    One boss guards the stairs of every 10th floor. Every fourth turn it winds up (with a warning) and then
-   lands a heavy blow, so you can Defend, drink or try to finish it first; below half health it changes. */
+   lands a heavy blow, so you can stun it, sidestep, drink or try to finish it first; below half health it changes. */
 const BOSS_FLOOR = {10:'gristlejaw', 20:'motherweave', 30:'varric', 40:'kalzir', 50:'drownedbishop', 60:'goldenshade', 70:'maplessone', 80:'crownless'};
 const BOSS = {
   gristlejaw:{abil:['gnaw','screech','frenzy'], windup:{tell:'Gristlejaw rears up and shrieks for the swarm…', name:'Swarm', mult:2.2, after:(r,ms) => { r.pb.poison = {t:3, d:Math.max(1, Math.floor(ms.atk*.25))}; return 'Rats pour over you. You’re poisoned.'; }},
@@ -5158,7 +5460,7 @@ function bossTurn(r, m, ms){
     return true;
   }
   mb.turns = (mb.turns||0) + 1;
-  if(mb.turns % 4 === 0){ mb.windup = 1; log(`<b class="down">${B.windup.tell}</b> Defend to take half.`); bossCall('Winding up…'); pulse($('#monWrap'), 'lunge', 340); return true; }
+  if(mb.turns % 4 === 0){ mb.windup = 1; log(`<b class="down">${B.windup.tell}</b> Its next blow will be heavy.`); bossCall('Winding up…'); pulse($('#monWrap'), 'lunge', 340); return true; }
   return false;
 }
 /* first kills are trophies in the Guild Hall, each with a title */
@@ -5171,10 +5473,10 @@ function trophyHtml(){
 }
 function heroTitle(){ const rec = bossRecord(); const ks = Object.values(BOSS_FLOOR).filter(k => rec[k]); return ks.length ? MONSTERS[ks[ks.length-1]].boss.title : ''; }
 /* ============ boot ============ */
-const hadOldSave = (() => { try{ return !localStorage.getItem(SAVE_KEY) && !!localStorage.getItem('affix-deep-v1'); }catch(e){ return false; } })();
+const hadOldSave = (() => { try{ return !localStorage.getItem(SAVE_KEY) && !!(localStorage.getItem('affix-deep-v2') || localStorage.getItem('affix-deep-v1')); }catch(e){ return false; } })();
 if(!load()) newGame();
 render();
-if(hadOldSave){ toast('Gear works differently now, so a fresh character starts in Emberhold.'); try{ localStorage.removeItem('affix-deep-v1'); }catch(e){} save(); }
+if(hadOldSave){ toast('Heroes now have classes, and death ends them, so Emberhold starts fresh.'); try{ localStorage.removeItem('affix-deep-v1'); localStorage.removeItem('affix-deep-v2'); }catch(e){} save(); }
 if(S.run && S.run.phase==='combat'){ if(S.run.pg < 100) advance(); }
 storyIntro();
 
