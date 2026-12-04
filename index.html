@@ -2008,117 +2008,117 @@ function load(){
 const CLASSES = {
   warrior:{name:'Warrior', attr:{str:4, vit:2}, gear:{weapon:'greatsword', body:'padded'}, skill:'cleave', tint:0,
     blurb:'Big weapons, big hits. Stands in the fight and swings until something falls.',
-    passive:'Weapon Master: two-handed weapons deal 15% more damage.'},
+    passive:'Weapon Master: two-handed weapons deal 10% more damage.'},
   knight:{name:'Knight', attr:{vit:3, str:3}, gear:{weapon:'shortsword', shield:'roundshield', body:'chain', head:'helm'}, skill:'bash', tint:200,
     blurb:'Heavy armor and a shield. Hard to kill, and stuns what it can’t outlast.',
-    passive:'Plate Bearer: each piece of heavy armor gives 8% more armor, and a shield adds 5% block.'},
+    passive:'Plate Bearer: each piece of heavy armor gives 5% more armor, and a shield adds 5% block.'},
   rogue:{name:'Rogue', attr:{dex:4, lck:2}, gear:{weapon:'dagger', body:'leather', head:'cap'}, skill:'sidestep', tint:100,
     blurb:'Light on their feet. Dodges, crits and poisons, and strikes first.',
     passive:'Light Step: each piece of cloth or light armor gives +2% dodge and +1% critical chance; heavy armor costs 4% dodge per piece.'},
   sorcerer:{name:'Sorcerer', attr:{int:5, lck:1}, gear:{weapon:'staff', body:'robe', head:'hood'}, skill:'bolt', tint:270,
     blurb:'Fragile, but their spells never miss and ignore armor. Scrolls hit far harder in their hands.',
-    passive:'Arcane Robes: each piece of cloth gives +8% spell power; heavy armor costs 10% spell power per piece.'}
+    passive:'Arcane Robes: each piece of cloth gives +5% spell power; heavy armor costs 10% spell power per piece.'}
 };
 const SKILLS = {
-  cleave:{name:'Cleave', cd:3, desc:'A heavy swing for 180% damage.'},
-  bash:{name:'Shield Bash', cd:4, desc:'Hit for full damage and stun the monster: it loses its next turn, along with any blow it was winding up.'},
+  cleave:{name:'Cleave', cd:3, desc:'A heavy swing for 160% damage.'},
+  bash:{name:'Shield Bash', cd:4, desc:'Hit for 80% damage and stun the monster: it loses its next turn, along with any blow it was winding up.'},
   sidestep:{name:'Sidestep', cd:3, desc:'Dodge the next attack completely, and your next hit is a sure critical.'},
-  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 140% damage. It never misses and ignores armor. With a staff it hits with your spell power, and without one spell power still adds to it.'}
+  bolt:{name:'Arcane Bolt', cd:2, desc:'A bolt of force for 125% damage. It never misses and ignores armor. With a staff it hits with your spell power, and without one spell power still adds to it.'}
 };
 /* talents: [id, name, max ranks, points needed in the branch, effect per rank, description] */
 const T = (id, name, max, req, fx, desc) => ({id, name, max, req, fx, desc});
 const TALENTS = {
   warrior:[
     {name:'Slaughter', list:[
-      T('brutality','Brutality',5,0,{dmgPct:3},r => `+${3*r}% damage`),
-      T('cleaver','Cleaver',3,2,{skillDmgPct:20},r => `Cleave deals +${20*r}% damage`),
+      T('brutality','Brutality',5,0,{dmgPct:2},r => `+${2*r}% damage`),
+      T('cleaver','Cleaver',3,2,{skillDmgPct:10},r => `Cleave deals +${10*r}% damage`),
       T('deepwounds','Deep Wounds',1,4,{bleedOnCrit:1},() => 'Critical hits make the monster bleed for 3 turns'),
-      T('executioner','Executioner',3,7,{execPct:15},r => `+${15*r}% damage to monsters below 30% health`),
-      T('bloodlust','Bloodlust',2,10,{killHealPct:5},r => `Each kill heals ${5*r}% of your max health`)]},
+      T('executioner','Executioner',3,7,{execPct:10},r => `+${10*r}% damage to monsters below 30% health`),
+      T('bloodlust','Bloodlust',2,10,{killHealPct:3},r => `Each kill heals ${3*r}% of your max health`)]},
     {name:'Endurance', list:[
-      T('thickskin','Thick Skin',5,0,{hpPct:3},r => `+${3*r}% max health`),
-      T('ironwill','Iron Will',3,2,{dmgTakenPct:3},r => `Take ${3*r}% less damage`),
-      T('secondwind','Second Wind',1,4,{secondWind:25},() => 'Once per fight, dropping below 30% health heals you 25%'),
+      T('thickskin','Thick Skin',5,0,{hpPct:2},r => `+${2*r}% max health`),
+      T('ironwill','Iron Will',3,2,{dmgTakenPct:2},r => `Take ${2*r}% less damage`),
+      T('secondwind','Second Wind',1,4,{secondWind:15},() => 'Once per fight, dropping below 30% health heals you 15%'),
       T('unbreakable','Unbreakable',1,7,{noSlow:1},() => 'You can’t be slowed'),
       T('laststand','Last Stand',1,10,{lastStand:1},() => 'Once per run, a killing blow leaves you at 1 health instead')]},
     {name:'Weapons', list:[
-      T('keenedge','Keen Edge',5,0,{crit:2},r => `+${2*r}% critical chance`),
-      T('momentum','Momentum',3,2,{spd:4},r => `+${4*r} speed`),
+      T('keenedge','Keen Edge',5,0,{crit:1},r => `+${r}% critical chance`),
+      T('momentum','Momentum',3,2,{spd:2},r => `+${2*r} speed`),
       T('sunder','Sunder',1,4,{cleaveSunder:1},() => 'Cleave breaks the monster’s armor (−50%) for 3 turns'),
       T('heavyhands','Heavy Hands',2,7,{skillCd:1},r => `Cleave’s cooldown is ${r} turn${r>1?'s':''} shorter`),
-      T('savage','Savage',2,10,{critDmg:25},r => `Critical hits deal +${25*r}% damage`)]}],
+      T('savage','Savage',2,10,{critDmg:15},r => `Critical hits deal +${15*r}% damage`)]}],
   knight:[
     {name:'Bulwark', list:[
-      T('platemaster','Plate Master',5,0,{armorPct:4},r => `+${4*r}% armor`),
-      T('shieldwall','Shield Wall',3,2,{block:4},r => `+${4*r}% block`),
-      T('retribution','Retribution',3,4,{thorns:8},r => `Reflect ${8*r}% of the damage you take`),
-      T('stalwart','Stalwart',1,7,{dmgTakenPct:6, noSlow:1},() => 'Take 6% less damage, and you can’t be slowed'),
-      T('fortress','Fortress',2,10,{blockHealPct:3},r => `Each block heals ${3*r}% of your max health`)]},
+      T('platemaster','Plate Master',5,0,{armorPct:3},r => `+${3*r}% armor`),
+      T('shieldwall','Shield Wall',3,2,{block:2},r => `+${2*r}% block`),
+      T('retribution','Retribution',3,4,{thorns:5},r => `Reflect ${5*r}% of the damage you take`),
+      T('stalwart','Stalwart',1,7,{dmgTakenPct:4, noSlow:1},() => 'Take 4% less damage, and you can’t be slowed'),
+      T('fortress','Fortress',2,10,{blockHealPct:2},r => `Each block heals ${2*r}% of your max health`)]},
     {name:'Vow', list:[
-      T('holyvigor','Holy Vigor',5,0,{hpPct:3},r => `+${3*r}% max health`),
+      T('holyvigor','Holy Vigor',5,0,{hpPct:2},r => `+${2*r}% max health`),
       T('purity','Purity',1,2,{noPoison:1},() => 'Poison and curses can’t take hold of you'),
-      T('smite','Smite the Unholy',3,4,{vsUnholyPct:10},r => `+${10*r}% damage to undead, spirits, demons and horrors`),
-      T('layonhands','Lay on Hands',1,7,{secondWind:30},() => 'Once per fight, dropping below 30% health heals you 30%'),
+      T('smite','Smite the Unholy',3,4,{vsUnholyPct:6},r => `+${6*r}% damage to undead, spirits, demons and horrors`),
+      T('layonhands','Lay on Hands',1,7,{secondWind:20},() => 'Once per fight, dropping below 30% health heals you 20%'),
       T('martyr','Martyr',1,10,{lastStand:1},() => 'Once per run, a killing blow leaves you at 1 health instead')]},
     {name:'Discipline', list:[
-      T('swordtraining','Sword Training',5,0,{dmgPct:2},r => `+${2*r}% damage`),
-      T('heavybash','Heavy Bash',3,2,{skillDmgPct:25},r => `Shield Bash deals +${25*r}% damage`),
+      T('swordtraining','Sword Training',5,0,{dmgPct:1},r => `+${r}% damage`),
+      T('heavybash','Heavy Bash',3,2,{skillDmgPct:15},r => `Shield Bash deals +${15*r}% damage`),
       T('quickbash','Quick Bash',2,4,{skillCd:1},r => `Shield Bash’s cooldown is ${r} turn${r>1?'s':''} shorter`),
       T('concussion','Concussion',1,7,{stunExtra:1},() => 'Shield Bash stuns for 2 turns'),
       T('vanguard','Vanguard',1,10,{firstStrike:1},() => 'You always act first in a fight')]}],
   rogue:[
     {name:'Shadows', list:[
-      T('elusive','Elusive',5,0,{dodge:2},r => `+${2*r}% dodge`),
+      T('elusive','Elusive',5,0,{dodge:1},r => `+${r}% dodge`),
       T('ambush','Ambush',1,2,{firstStrike:1},() => 'You always act first in a fight'),
       T('smoke','Smoke and Mirrors',1,4,{noBlind:1},() => 'You can’t be blinded'),
       T('shadowstep','Shadowstep',2,7,{skillCd:1},r => `Sidestep’s cooldown is ${r} turn${r>1?'s':''} shorter`),
       T('escape','Escape Artist',1,10,{fleeAlways:1},() => 'Fleeing always works')]},
     {name:'Blades', list:[
-      T('precision','Precision',5,0,{crit:2},r => `+${2*r}% critical chance`),
-      T('lethality','Lethality',3,2,{critDmg:20},r => `Critical hits deal +${20*r}% damage`),
+      T('precision','Precision',5,0,{crit:1},r => `+${r}% critical chance`),
+      T('lethality','Lethality',3,2,{critDmg:10},r => `Critical hits deal +${10*r}% damage`),
       T('poisonblades','Poisoned Blades',1,4,{venomHits:1},() => 'Your hits poison the monster for 3 turns'),
-      T('backstab','Backstab',2,7,{skillDmgPct:50},r => `The sure critical after Sidestep deals +${50*r}% damage`),
-      T('assassinate','Assassinate',3,10,{execPct:15},r => `+${15*r}% damage to monsters below 30% health`)]},
+      T('backstab','Backstab',2,7,{skillDmgPct:25},r => `The sure critical after Sidestep deals +${25*r}% damage`),
+      T('assassinate','Assassinate',3,10,{execPct:10},r => `+${10*r}% damage to monsters below 30% health`)]},
     {name:'Fortune', list:[
       T('luckystar','Lucky Star',5,0,{goldPct:8},r => `+${8*r}% gold found`),
-      T('quickhands','Quick Hands',3,2,{potionPct:15},r => `Potions heal ${15*r}% more`),
-      T('lightfeet','Light Feet',3,4,{spd:4},r => `+${4*r} speed`),
-      T('opportunist','Opportunist',2,7,{vsImpairedPct:15},r => `+${15*r}% damage to slowed, blinded, stunned or poisoned monsters`),
+      T('quickhands','Quick Hands',3,2,{potionPct:10},r => `Potions heal ${10*r}% more`),
+      T('lightfeet','Light Feet',3,4,{spd:2},r => `+${2*r} speed`),
+      T('opportunist','Opportunist',2,7,{vsImpairedPct:8},r => `+${8*r}% damage to slowed, blinded, stunned or poisoned monsters`),
       T('pickpocket','Pickpocket',1,10,{extraDrop:1},() => 'Monsters drop an extra item a quarter of the time')]}],
   sorcerer:[
     {name:'Fire', list:[
-      T('kindling','Kindling',5,0,{spellAdd:6},r => `+${6*r}% spell power`),
+      T('kindling','Kindling',5,0,{spellAdd:4},r => `+${4*r}% spell power`),
       T('ignite','Ignite',1,2,{boltBurn:1},() => 'Arcane Bolt sets the monster burning for 3 turns'),
-      T('combustion','Combustion',3,4,{vsBurningPct:12},r => `+${12*r}% damage to burning monsters`),
-      T('pyromania','Pyromania',2,7,{skillDmgPct:20},r => `Arcane Bolt deals +${20*r}% damage`),
+      T('combustion','Combustion',3,4,{vsBurningPct:6},r => `+${6*r}% damage to burning monsters`),
+      T('pyromania','Pyromania',2,7,{skillDmgPct:10},r => `Arcane Bolt deals +${10*r}% damage`),
       T('wildfire','Wildfire',1,10,{boltBurnStrong:1},() => 'Ignite’s burning hits twice as hard')]},
     {name:'Frost', list:[
-      T('icearmor','Ice Armor',5,0,{armorPct:5},r => `+${5*r}% armor`),
+      T('icearmor','Ice Armor',5,0,{armorPct:3},r => `+${3*r}% armor`),
       T('frostbite','Frostbite',1,2,{boltSlow:1},() => 'Arcane Bolt slows the monster for 2 turns'),
-      T('glacial','Glacial',3,4,{dmgTakenPct:3},r => `Take ${3*r}% less damage`),
-      T('shatter','Shatter',3,7,{vsImpairedPct:12},r => `+${12*r}% damage to slowed, blinded, stunned or poisoned monsters`),
+      T('glacial','Glacial',3,4,{dmgTakenPct:2},r => `Take ${2*r}% less damage`),
+      T('shatter','Shatter',3,7,{vsImpairedPct:6},r => `+${6*r}% damage to slowed, blinded, stunned or poisoned monsters`),
       T('coldsnap','Cold Snap',1,10,{boltStun:1},() => 'Arcane Bolt freezes the monster solid a quarter of the time: it loses its next turn')]},
     {name:'Arcane', list:[
-      T('wisdom','Wisdom',5,0,{hpPct:3},r => `+${3*r}% max health`),
-      T('manashield','Mana Shield',3,2,{manaShieldPct:6},r => `Each fight starts with a shield that absorbs ${6*r}% of your max health`),
-      T('siphon','Siphon',2,4,{boltLeechPct:15},r => `Arcane Bolt heals you for ${15*r}% of its damage`),
-      T('scrollcraft','Scrollcraft',3,7,{scrollPct:12},r => `Scrolls are ${12*r}% stronger`),
+      T('wisdom','Wisdom',5,0,{hpPct:2},r => `+${2*r}% max health`),
+      T('manashield','Mana Shield',3,2,{manaShieldPct:4},r => `Each fight starts with a shield that absorbs ${4*r}% of your max health`),
+      T('siphon','Siphon',2,4,{boltLeechPct:10},r => `Arcane Bolt heals you for ${10*r}% of its damage`),
+      T('scrollcraft','Scrollcraft',3,7,{scrollPct:8},r => `Scrolls are ${8*r}% stronger`),
       T('focus','Focus',1,10,{skillCd:1},() => 'Arcane Bolt’s cooldown is 1 turn shorter')]}]
 };
 /* keystones: at levels 10, 20 and 30 pick one of two */
 const KEYSTONES = {
-  warrior:{10:[T('berserk','Berserker Rage',1,0,{lowHpDmgPct:30},() => 'Below half health you deal 30% more damage'), T('warcry','War Cry',1,0,{firstStrike:1},() => 'You always act first in a fight')],
-           20:[T('bloodpact','Blood Pact',1,0,{lifesteal:8, hpPct:-10},() => '+8% life steal, but 10% less max health'), T('juggernaut','Juggernaut',1,0,{armorPct:20, spd:-10},() => '+20% armor, but −10 speed')],
-           30:[T('shattering','Shattering Cleave',1,0,{cleaveStun:1},() => 'Cleave also stuns the monster for a turn'), T('titangrip','Titan’s Grip',1,0,{dmgPct:15},() => '+15% damage')]},
-  knight:{10:[T('bastion','Bastion',1,0,{armorPct:25, dmgPct:-10},() => '+25% armor, but 10% less damage'), T('crusader','Crusader',1,0,{vsUnholyPct:25},() => '+25% damage to undead, spirits, demons and horrors')],
-          20:[T('aegis','Aegis',1,0,{manaShieldPct:15},() => 'Each fight starts with a shield of faith that absorbs 15% of your max health'), T('zeal','Zeal',1,0,{spd:10, crit:5},() => '+10 speed and +5% critical chance')],
-          30:[T('avenger','Avenger',1,0,{thorns:25},() => 'Reflect 25% of the damage you take'), T('paragon','Paragon',1,0,{hpPct:15},() => '+15% max health')]},
-  rogue:{10:[T('shadowdance','Shadow Dance',1,0,{dodge:10},() => '+10% dodge'), T('deadlyaim','Deadly Aim',1,0,{crit:10},() => '+10% critical chance')],
+  warrior:{10:[T('berserk','Berserker Rage',1,0,{lowHpDmgPct:20},() => 'Below half health you deal 20% more damage'), T('warcry','War Cry',1,0,{firstStrike:1},() => 'You always act first in a fight')],
+           20:[T('bloodpact','Blood Pact',1,0,{lifesteal:5, hpPct:-10},() => '+5% life steal, but 10% less max health'), T('juggernaut','Juggernaut',1,0,{armorPct:15, spd:-10},() => '+15% armor, but −10 speed')],
+           30:[T('shattering','Shattering Cleave',1,0,{cleaveStun:1},() => 'Cleave also stuns the monster for a turn'), T('titangrip','Titan’s Grip',1,0,{dmgPct:10},() => '+10% damage')]},
+  knight:{10:[T('bastion','Bastion',1,0,{armorPct:20, dmgPct:-10},() => '+20% armor, but 10% less damage'), T('crusader','Crusader',1,0,{vsUnholyPct:15},() => '+15% damage to undead, spirits, demons and horrors')],
+          20:[T('aegis','Aegis',1,0,{manaShieldPct:10},() => 'Each fight starts with a shield of faith that absorbs 10% of your max health'), T('zeal','Zeal',1,0,{spd:6, crit:3},() => '+6 speed and +3% critical chance')],
+          30:[T('avenger','Avenger',1,0,{thorns:15},() => 'Reflect 15% of the damage you take'), T('paragon','Paragon',1,0,{hpPct:10},() => '+10% max health')]},
+  rogue:{10:[T('shadowdance','Shadow Dance',1,0,{dodge:6},() => '+6% dodge'), T('deadlyaim','Deadly Aim',1,0,{crit:6},() => '+6% critical chance')],
          20:[T('vanish','Vanish',1,0,{lastStand:1},() => 'Once per run, a killing blow leaves you at 1 health instead'), T('venomist','Venomist',1,0,{venomHits:1, venomPct:100},() => 'Your hits poison, and your poison hits twice as hard')],
-         30:[T('deathmark','Death Mark',1,0,{execPct:40},() => '+40% damage to monsters below 30% health'), T('phantom','Phantom',1,0,{skillCd:1, dodge:5},() => 'Sidestep’s cooldown is 1 turn shorter, and +5% dodge')]},
-  sorcerer:{10:[T('archmage','Archmage',1,0,{spellAdd:25},() => '+25% spell power'), T('battlemage','Battlemage',1,0,{dmgPct:15},() => '+15% damage with your weapon')],
-            20:[T('timewarp','Time Warp',1,0,{spd:15},() => '+15 speed'), T('barrier','Arcane Barrier',1,0,{manaShieldPct:20},() => 'Each fight starts with a shield that absorbs 20% of your max health')],
-            30:[T('overload','Overload',1,0,{skillDmgPct:60},() => 'Arcane Bolt deals +60% damage'), T('lichcraft','Lichcraft',1,0,{lifesteal:10, lastStand:1},() => '+10% life steal, and once per run a killing blow leaves you at 1 health')]}
+         30:[T('deathmark','Death Mark',1,0,{execPct:25},() => '+25% damage to monsters below 30% health'), T('phantom','Phantom',1,0,{skillCd:1, dodge:3},() => 'Sidestep’s cooldown is 1 turn shorter, and +3% dodge')]},
+  sorcerer:{10:[T('archmage','Archmage',1,0,{spellAdd:15},() => '+15% spell power'), T('battlemage','Battlemage',1,0,{dmgPct:10},() => '+10% damage with your weapon')],
+            20:[T('timewarp','Time Warp',1,0,{spd:10},() => '+10 speed'), T('barrier','Arcane Barrier',1,0,{manaShieldPct:12},() => 'Each fight starts with a shield that absorbs 12% of your max health')],
+            30:[T('overload','Overload',1,0,{skillDmgPct:40},() => 'Arcane Bolt deals +40% damage'), T('lichcraft','Lichcraft',1,0,{lifesteal:6, lastStand:1},() => '+6% life steal, and once per run a killing blow leaves you at 1 health')]}
 };
 const HERO_NAMES = {warrior:['Brannoc','Hilde','Torvald','Ragna','Osric','Gunnhild','Bjorn','Sigrun'], knight:['Aldric','Isolde','Gareth','Elowen','Percival','Rowena','Tristan','Maude'],
   rogue:['Vex','Nim','Sable','Corin','Wren','Jory','Lark','Fennick'], sorcerer:['Morwen','Thessaly','Ilyan','Zora','Caspian','Ondine','Malachai','Seraphine']};
@@ -2229,17 +2229,17 @@ function heroLedger(){
   const tb = perk('blessing'); if(tb) put('maxhp', `Temple Blessing ${tb}`, Math.round(tot('maxhp')*.02*tb), 'town');
   if(TL.hpPct) put('maxhp', 'Talents', Math.round(tot('maxhp')*TL.hpPct/100), 'talent');
   put('spell', `Intelligence ${A.int}`, (A.int-5)*3, 'attr'); gear('spell');
-  if(h.cls==='sorcerer'){ put('spell', 'Arcane Robes (cloth)', 8*armorPieces('cloth'), 'class'); put('spell', 'Arcane Robes (heavy armor)', -10*armorPieces('heavy'), 'class'); }
+  if(h.cls==='sorcerer'){ put('spell', 'Arcane Robes (cloth)', 5*armorPieces('cloth'), 'class'); put('spell', 'Arcane Robes (heavy armor)', -10*armorPieces('heavy'), 'class'); }
   if(TL.spellAdd) put('spell', 'Talents', TL.spellAdd, 'talent');
   const magic = items.some(g => g.s.magic), venom = items.some(g => g.s.venom);
   put('atk', 'Base', 2, 'base'); put('atk', `Level ${L}`, L-1, 'level'); gear('atk');
   const raw = tot('atk');
   if(magic) put('atk', `Spell power ${tot('spell')}% (staff)`, Math.round(raw*tot('spell')/100), 'attr');
   else put('atk', `Strength ${A.str} (${sgn(strPct(A.str))}%)`, Math.round(raw*strPct(A.str)/100), 'attr');
-  if(h.cls==='warrior' && h.equip.weapon && IBASE[h.equip.weapon.base].two) put('atk', 'Weapon Master (two-handed)', Math.round(tot('atk')*.15), 'class');
+  if(h.cls==='warrior' && h.equip.weapon && IBASE[h.equip.weapon.base].two) put('atk', 'Weapon Master (two-handed)', Math.round(tot('atk')*.1), 'class');
   if(TL.dmgPct) put('atk', 'Talents', Math.round(tot('atk')*TL.dmgPct/100), 'talent');
   put('def', `Level ${L}`, Math.floor((L-1)/2), 'level'); gear('def');
-  { const kp = h.cls==='knight' ? 8*armorPieces('heavy') : 0, ap = kp + (TL.armorPct||0); if(ap) put('def', kp ? 'Plate Bearer and talents' : 'Talents', Math.round(tot('def')*ap/100), kp ? 'class' : 'talent'); }
+  { const kp = h.cls==='knight' ? 5*armorPieces('heavy') : 0, ap = kp + (TL.armorPct||0); if(ap) put('def', kp ? 'Plate Bearer and talents' : 'Talents', Math.round(tot('def')*ap/100), kp ? 'class' : 'talent'); }
   put('spd', 'Base', 100, 'base'); put('spd', `Dexterity ${A.dex}`, Math.round((A.dex-5)*1.5), 'attr'); gear('spd');
   if(TL.spd) put('spd', 'Talents', TL.spd, 'talent');
   put('crit', 'Base', 5, 'base'); put('crit', `Dexterity ${A.dex}`, r1((A.dex-5)*.3), 'attr'); put('crit', `Luck ${A.lck}`, r1((A.lck-5)*.5), 'attr'); gear('crit');
@@ -4301,11 +4301,11 @@ function playerSkill(){
   const r = R(), pb = r.pb, mb = r.mb, h = S.hero, TL = heroTal(), k = CLASSES[h.cls].skill, Sk = SKILLS[k];
   if(pb.cd > 0) return;
   pb.cd = skillCd() + 1;   // ticks down at the start of each of your turns
-  if(k==='cleave'){ const o = heroStrike({mult:1.8, skill:true, name:Sk.name}); if(o.hit && r.mon.hp > 0){ if(TL.cleaveSunder){ mb.sunder = {t:3}; log('Its armor splits.'); } if(TL.cleaveStun) stunMon(1); } }
-  else if(k==='bash'){ const o = heroStrike({mult:1, skill:true, noMiss:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
+  if(k==='cleave'){ const o = heroStrike({mult:1.6, skill:true, name:Sk.name}); if(o.hit && r.mon.hp > 0){ if(TL.cleaveSunder){ mb.sunder = {t:3}; log('Its armor splits.'); } if(TL.cleaveStun) stunMon(1); } }
+  else if(k==='bash'){ const o = heroStrike({mult:.8, skill:true, noMiss:true, name:Sk.name}); if(o.hit) stunMon(1 + (TL.stunExtra||0)); }
   else if(k==='sidestep'){ pb.evade = true; pb.surecrit = true; log('You watch its shoulders and get ready to <b>sidestep</b>.'); floatNum('Ready','hero','heal'); }
   else if(k==='bolt'){
-    const o = heroStrike({mult:1.4, skill:true, noMiss:true, pierce:true, spell:true, name:Sk.name});
+    const o = heroStrike({mult:1.25, skill:true, noMiss:true, pierce:true, spell:true, name:Sk.name});
     if(o.hit && r.mon.hp > 0){
       if(TL.boltBurn) mb.burn = {t:3, d:Math.max(1, Math.round(o.dmg*.15*(TL.boltBurnStrong ? 2 : 1)))};
       if(TL.boltSlow) mb.slow = {t:2};
