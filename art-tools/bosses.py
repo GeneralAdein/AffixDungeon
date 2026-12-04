@@ -152,7 +152,7 @@ def crownless():
     return s
 
 
-ALL = {'ratking': ratking, 'motherweave': motherweave, 'varric': varric, 'kalzir': kalzir,
+ALL = {'gristlejaw': ratking, 'motherweave': motherweave, 'varric': varric, 'kalzir': kalzir,
        'drownedbishop': drownedbishop, 'goldenshade': goldenshade, 'maplessone': maplessone, 'crownless': crownless}
 
 if __name__ == '__main__':
