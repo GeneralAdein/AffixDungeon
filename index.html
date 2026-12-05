@@ -959,6 +959,7 @@ svg[shape-rendering]{display:block}
 .qtrack.story .qtk{color:var(--magic)}
 .qtrack.story.wen .qtk,.storyrow.wen .tipk{color:#6fcf97}
 .storyrow.wen{border-color:#4e9a6e}
+.storyrow.locked{border-color:var(--line);opacity:.8}
 .bench{position:relative;background:var(--panel2);border:2px solid var(--line);padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:6px}
 .mortar{display:flex;align-items:center;gap:8px;width:100%}
 .mslot{flex:1;min-height:64px;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;color:inherit;font:inherit;font-size:18px}
@@ -3292,16 +3293,22 @@ function journalSheet(i){
     <div class="jpage">${pageText(pg).map(t => `<p>${t}</p>`).join('')}</div>
     <div class="sheet-actions">${i > 0 ? `<button class="btn" data-act="readPage" data-arg="${i-1}">Previous page</button>` : ''}${i+1 < hobCh() ? `<button class="btn" data-act="readPage" data-arg="${i+1}">Next page</button>` : ''}<button class="btn" data-act="closeSheet">Close</button></div>`;
 }
+/* Hob's story in the tavern, framed the same way as Wenna's in the Apothecary: the current chapter right under
+   the keeper, then the pages and his trust further down. */
+function hobTopHtml(){
+  const H = hobState(), st = storyStep();
+  if(!H.asked) return `<div class="rows" style="margin-top:10px"><div class="row storyrow locked"><span style="flex:1"><span class="tipk">Big Hob’s story</span><br><b>Big Hob watches you over the bar, and says nothing yet.</b><br><span class="sub">Go down to floor 3 and come back.</span></span></div></div>`;
+  if(!st) return '';
+  return `<div class="rows" style="margin-top:10px"><button class="row storyrow" data-act="storyGuide" data-arg="hob"><span style="flex:1"><span class="tipk">Big Hob’s story · Chapter ${H.ch+1}: ${PAGES[H.ch].title}</span><br><b>${st.label}</b>${st.T && st.T.kind==='gather' ? ` (${taskProgress(st.T)})` : ''}</span><span class="qq">?</span></button></div>`;
+}
 function journalHtml(){
   const H = hobState(); if(!H.asked) return '';
-  const next = H.ch < PAGES.length ? PAGES[H.ch] : null;
-  const st = storyStep();
-  const lead = st ? `<button class="row storyrow" data-act="storyGuide" data-arg="hob"><span style="flex:1"><span class="tipk">Chapter ${H.ch+1}: ${PAGES[H.ch].title}</span><br><b>${st.label}</b>${st.T && st.T.kind==='gather' ? ` (${taskProgress(st.T)})` : ''}</span><span class="qq">?</span></button>`
-    : '<p class="sub">Every page is home. Big Hob keeps them behind the bar, wrapped in oilcloth.</p>';
+  const lead = storyStep() ? '' : '<p class="sub">Every page is home. Big Hob keeps them behind the bar, wrapped in oilcloth.</p>';
   const rows = PAGES.slice(0, H.ch).map((pg, i) => `<button class="row jrow" data-act="readPage" data-arg="${i}"><img src="${OART4.journal}" alt=""><span style="flex:1"><b>${pg.title}</b><br><span class="sub">Page ${i+1}</span></span><span class="sub">Read</span></button>`).join('');
-  const trust = HOB_TRUST.map(t => `<div class="row trust ${H.ch >= t.ch ? 'got' : 'locked'}"><span style="flex:1"><b>${t.name}</b><br><span class="sub">${H.ch >= t.ch ? t.desc : `After ${t.ch} page${t.ch===1?'':'s'}`}</span></span></div>`).join('');
-  return `<h3 class="section-h">Edric’s journal <small class="sub">${H.ch} of ${PAGES.length} pages</small></h3>${lead}<div class="rows">${rows}</div>
-    <h3 class="section-h">Hob’s trust</h3><div class="rows">${trust}</div>`;
+  const shown = HOB_TRUST.filter((t, i) => H.ch >= t.ch || i === HOB_TRUST.findIndex(x => H.ch < x.ch));
+  const trust = shown.map(t => `<div class="row trust ${H.ch >= t.ch ? 'got' : 'locked'}"><span style="flex:1"><b>${H.ch >= t.ch ? t.name : 'Next'}</b><br><span class="sub">${H.ch >= t.ch ? t.desc : `Something more from Hob, after ${t.ch} page${t.ch===1?'':'s'}`}</span></span></div>`).join('');
+  return `<h3 class="section-h">Edric’s journal <small class="sub">${H.ch} of ${PAGES.length} pages</small></h3>${lead}${rows ? `<div class="rows">${rows}</div>` : '<p class="empty-note">No pages yet.</p>'}
+    <h3 class="section-h">Hob’s trust <small class="sub">${H.ch} of ${PAGES.length}</small></h3><div class="rows">${trust}</div>`;
 }
 /* The opening story: plays once over the town when a new adventurer arrives. */
 const INTRO_STORY = [
@@ -3718,7 +3725,7 @@ function tavernView(){
   const stash = S.stash.length ? S.stash.map(it => itemRow(it, 'stash', `<button class="btn sm" data-act="retrieve" data-arg="${it.uid}" ${h.bag.length>=bagMax()?'disabled':''}>Take</button>`)).join('') : `<p class="empty-note">Nothing stored. Items here are safe if you die.</p>`;
   const bag = h.bag.length ? h.bag.map(it => itemRow(it, 'tavernBag', `<button class="btn sm" data-act="store" data-arg="${it.uid}">Store</button>`)).join('') : `<p class="empty-note">Your bag is empty.</p>`;
   return `<div class="town"><button class="back" data-act="go" data-arg="town">${ICON.back} Emberhold</button>
-    <h1 class="bname">Tavern</h1>${keeperHtml('tavern')}<p class="lead" style="margin-top:8px">${hurt ? `You have ${h.hp} of ${hs.maxhp} health.` : 'You’re fully rested.'}</p>
+    <h1 class="bname">Tavern</h1>${keeperHtml('tavern')}${hobTopHtml()}<p class="lead" style="margin-top:8px">${hurt ? `You have ${h.hp} of ${hs.maxhp} health.` : 'You’re fully rested.'}</p>
     <div class="stack">
       <button class="btn primary" data-act="rest" ${!hurt||h.gold<c?'disabled':''}>${c ? `Rent a room and heal fully for ${priceTag(c)}` : 'Take a room upstairs and heal fully (on the house)'}</button>
       <button class="btn" data-act="restFree" ${!hurt||S.stabled?'disabled':''}>${S.stabled ? (hobCh() >= 3 ? 'You’ve already slept in the back room this visit' : 'You’ve already slept in the stable this visit') : hobCh() >= 3 ? 'Sleep in Hob’s back room for free (heals fully, once per visit)' : 'Sleep in the stable for free (heals half, once per visit)'}</button>
