@@ -805,6 +805,18 @@ svg[shape-rendering]{display:block}
 .qgrow b{font-weight:400}
 .qtrack{display:flex;align-items:center;gap:6px;width:calc(100% - 32px);margin:6px 16px 0;padding:4px 8px;background:var(--panel);border:2px solid var(--line);color:var(--ink);font-size:17px;text-align:left;white-space:nowrap;overflow:hidden}
 .qtrack b{font-weight:400}
+.qsheet .qtrack{width:100%;margin:6px 0 0;white-space:normal}
+.floorbar .fname{flex:1;text-align:right}
+.qicon{position:relative;flex:none;width:34px;height:30px;margin-left:8px;display:grid;place-items:center;background:var(--panel);border:2px solid var(--line);color:var(--rare);padding:0}
+.qicon svg{width:20px;height:20px}
+.qicon .qbadge,.qicon .qbang{position:absolute;top:-4px;right:-10px;min-width:20px;height:20px;padding:0 4px;display:grid;place-items:center;font-size:14px;line-height:1;font-family:'Pixelify Sans','VT323',monospace;border:2px solid var(--bg,#121119)}
+.qicon .qbadge{background:var(--torch);color:var(--torchInk)}
+.qicon .qbang + .qbadge{top:auto;bottom:-8px;right:auto;left:-10px}
+.qicon .qbang{background:#f2c444;color:#121119;font-size:16px;font-weight:700}
+.qicon.bump{animation:qbump .5s ease-out}
+.qicon.alert{border-color:#f2c444;animation:qglow 1.2s ease-in-out infinite}
+@keyframes qbump{0%{transform:scale(1)}35%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes qglow{0%,100%{box-shadow:0 0 0 rgba(242,196,68,0)}50%{box-shadow:0 0 12px rgba(242,196,68,.8)}}
 .qtrack .qtk{color:var(--rare);font-family:'Pixelify Sans','VT323',monospace;font-weight:600}
 .qtrack .qq{margin-left:auto;color:var(--muted)}
 .fpnotes li.quest b{color:#7ae89a}
@@ -3297,7 +3309,7 @@ function storyHere(r){
   return '';
 }
 function storyTracker(){
-  const r = R(); if(!r || r.phase==='combat') return '';
+  const r = R(); if(!r) return '';
   let out = ''; const st = storyStep(), ws = wennaStep();
   if(st){ const h = storyHere(r); out += `<button class="qtrack story" data-act="storyGuide" data-arg="hob"><span class="qtk">Hob</span> ${st.short}${h ? ` · <b>${h}</b>` : ''} <span class="qq">?</span></button>`; }
   if(ws){ const h = wennaHere(r, ws); out += `<button class="qtrack story wen" data-act="storyGuide" data-arg="wenna"><span class="qtk">Wenna</span> ${ws.short}${h ? ` · <b>${h}</b>` : ''} <span class="qq">?</span></button>`; }
@@ -4213,7 +4225,7 @@ function tavernView(){
 
 function floorBar(){
   const r = R();
-  return `<div class="floorbar"><span>${r.abyss ? '<b class="abyss">Abyss</b> ' : ''}Floor ${r.depth}</span><button class="fname" data-act="floorInfo">${floorName(r.floor, r.depth)} ⓘ</button></div>${questTracker()}${storyTracker()}`;
+  return `<div class="floorbar"><span>${r.abyss ? '<b class="abyss">Abyss</b> ' : ''}Floor ${r.depth}</span><button class="fname" data-act="floorInfo">${floorName(r.floor, r.depth)} ⓘ</button>${questIcon()}</div>`;
 }
 function dungeonView(){
   const r = R();
@@ -5128,6 +5140,7 @@ function updateExplore(smooth){
   const m = $('#roommap'), p = $('#xpanel');
   if(m){ const sl = m.scrollLeft, st = m.scrollTop; m.innerHTML = mapHtml(); m.scrollLeft = sl; m.scrollTop = st; }
   if(p) p.innerHTML = roomPanel();
+  { const qi = $('#qicon'); if(qi) qi.outerHTML = questIcon(); }
   centerMap(smooth);
 }
 
@@ -5995,6 +6008,7 @@ const ACT = {
     r.msg = 'You fill a flask. The water is warm through the glass. Get it home alive.';
     toast('You filled a flask at the spring!'); save(); updateExplore(); },
   satchel: () => openSheet(satchelSheet(), 'satchel'),
+  runQuests: () => { openSheet(runQuestsSheet(), 'story'); const qi = $('#qicon'); if(qi) qi.outerHTML = questIcon(); },
   layRest: () => { const r = R(), fl = r.floor, rm = fl.rooms[fl.cur]; if(rm.t!=='restless' || rm.done) return;
     if(Math.random() < .15){ rm.t = 'mon'; rm.m = genMonster(r.depth, false, {fams:['spirit']}); toast('It turns around. It doesn’t want to go!'); save(); return startEncounter(fl.cur); }
     rm.done = true; const T = marenTaskNow(), t = runTrack(), counts = T && T.kind === 'souls' && r.depth >= T.min;
@@ -6643,8 +6657,48 @@ function questGuideSheet(b, id){
     ${body}<div class="sheet-actions"><button class="btn" data-act="closeSheet">Close</button></div>`;
 }
 /* the active quest, shown under the floor name while you explore */
+/* The dungeon keeps your quests behind one icon by the floor name. A number pops up on it when something you pick
+   up or kill counts toward a quest or story, and a "!" when one of them is done and only needs getting home. */
+function questScore(){
+  const r = R(); if(!r) return 0; const t = runTrack(); let n = 0;
+  const q = activeQuests()[0]; if(q && q.kind !== 'gold' && q.kind !== 'depth') n += runQuestCount(q);
+  for(const v of Object.values(t.mats||{})) n += v;
+  n += (t.stones||[]).length + (t.souls||0) + ['page','rubbing','sample','relic','blade'].filter(k => t[k]).length;
+  for(const T of [hobTaskNow(), marenTaskNow(), durikTaskNow()]) if(T && T.kind === 'boss' && t.kills[T.boss]) n++;
+  const W = wennaTaskNow(); if(W && W.kind === 'bring') n += satchel()[W.rg] || 0;
+  return n;
+}
+function questsDone(){
+  const r = R(); if(!r) return false; const t = runTrack(), q = activeQuests()[0];
+  if(q){ const run = runQuestCount(q);
+    if(q.kind === 'gold' ? S.hero.gold - t.gold0 >= q.need : q.kind === 'depth' ? run >= q.need : questProgress(q) + run >= q.need) return true; }
+  const homeWord = h => /get home|carrying/.test(h || '');
+  const st = storyStep(), ws = wennaStep(), ds = durikStep(), ms = marenStep();
+  if(st && homeWord(storyHere(r))) return true;
+  if(ws && homeWord(wennaHere(r, ws))) return true;
+  if(ds && homeWord(durikHere(r, ds))) return true;
+  if(ms && homeWord(marenHere(r, ms))) return true;
+  for(const T of [hobTaskNow(), durikTaskNow()]) if(T && T.kind === 'gather' && ((S.mats||{})[T.mat]||0) + (t.mats[T.mat]||0) >= T.need) return true;
+  return false;
+}
+const QUEST_ICON = PI(['.##########.','#wwwwwwwwww#','.#wwwwwwww#.','.#wddddddw#.','.#wwwwwwww#.','.#wddddddw#.','.#wwwwwwww#.','.#wddddw.w#.','.#wwwwwwww#.','.#wwwwwwrw#.','#wwwwwwwwww#','.##########.'], {w:'#e8dcb8', d:'#7a6a4a', r:'#c0392b', '#':'#6a4a24'});
+function questIcon(){
+  const r = R(); if(!r || (!activeQuests().length && !storyTracker())) return '';
+  const sc = questScore(); if(r.qSeen === undefined || sc < r.qSeen) r.qSeen = sc;
+  const fresh = sc - r.qSeen, bump = sc > (r.qLast ?? sc); r.qLast = sc;
+  const done = questsDone(), newDone = done && !r.qDoneSeen;
+  return `<button id="qicon" class="qicon ${bump ? 'bump' : ''} ${newDone ? 'alert' : ''}" data-act="runQuests" aria-label="Quests">${QUEST_ICON}${done ? '<span class="qbang">!</span>' : ''}${fresh > 0 ? `<span class="qbadge">+${fresh}</span>` : ''}</button>`;
+}
+function runQuestsSheet(){
+  const r = R(); r.qSeen = questScore(); r.qDoneSeen = questsDone();
+  const list = questTracker() + storyTracker();
+  return `<div class="grab"></div><h3 class="sheet-title">Quests</h3>
+    <p class="sub">Tap one for where to look. Nothing counts until you get home alive.</p>
+    <div class="qsheet">${list || '<p class="empty-note">No quests on this run.</p>'}</div>
+    <div class="sheet-actions"><button class="btn" data-act="closeSheet">Close</button></div>`;
+}
 function questTracker(){
-  const r = R(), q = activeQuests()[0]; if(!r || !q || r.phase==='combat') return '';
+  const r = R(), q = activeQuests()[0]; if(!r || !q) return '';
   const h = questHere(q, r.depth), run = runQuestCount(q);
   const short = q.kind==='kill' ? plural(MONSTERS[q.target].name) : q.kind==='killfam' ? 'targets' : q.kind==='gather' ? (MATS[q.target].plural || MATS[q.target].name+'s') : q.kind==='rooms' ? 'new rooms' : q.kind==='depth' ? `floor ${q.need}` : 'gold';
   const prog = q.kind==='gold' ? `${Math.max(0, S.hero.gold - runTrack().gold0)}/${q.need} gold` : q.kind==='depth' ? `deepest ${run}/${q.need}` : `${Math.min(q.need, questProgress(q) + run)}/${q.need} ${short}`;
