@@ -4752,6 +4752,10 @@ function talentsSheet(){
     ${!S.run && spent ? `<div class="stack"><button class="btn" data-act="talentRespec" ${h.gold<talentRespecCost()?'disabled':''}>Unlearn every talent for ${priceTag(talentRespecCost())}</button></div>` : ''}
     <div class="sheet-actions"><button class="btn" data-act="stats">Character</button><button class="btn" data-act="closeSheet">Close</button></div>`;
 }
+/* the screen behind an open sheet (its Character +N badge) has to catch up when points are spent */
+function refreshBehindSheet(){ if(S.run && S.run.phase==='combat') updateCombatUI(); else render(); syncCharBadge(); }
+function syncCharBadge(){ const h = S.hero, n = (h.points||0) + (h.tp||0) + keysWaiting();
+  document.querySelectorAll('.runfoot [data-act="stats"] > span').forEach(sp => { const d = sp.querySelector('.ptsdot'); if(!n){ if(d) d.remove(); } else if(d) d.textContent = '+'+n; else sp.insertAdjacentHTML('beforeend', ` <span class="ptsdot">+${n}</span>`); }); }
 function rerenderTalents(){ const sh = $('#sheet'), top = sh.scrollTop; sh.innerHTML = talentsSheet(); sh.scrollTop = top; }
 /* ---------- a new hero ---------- */
 function heroPickView(){
@@ -5910,7 +5914,7 @@ const ACT = {
   bag: () => openSheet(bagSheet(),'bag'),
   stats: () => openSheet(statsSheet(),'stats'),
   statOpen: a => { openStats.has(a) ? openStats.delete(a) : openStats.add(a); rerenderStats(); },
-  raise: a => { const h = S.hero; if(!h.points || !ATTR_KEYS.includes(a)) return; const before = heroStats().maxhp; h.attr[a]++; h.points--; const after = heroStats().maxhp; if(after > before) h.hp += after - before; save(); updateHud(); if(S.run && S.run.phase==='combat') updateCombatUI(); else render(); rerenderStats(); },
+  raise: a => { const h = S.hero; if(!h.points || !ATTR_KEYS.includes(a)) return; const before = heroStats().maxhp; h.attr[a]++; h.points--; const after = heroStats().maxhp; if(after > before) h.hp += after - before; save(); updateHud(); if(S.run && S.run.phase==='combat') updateCombatUI(); else render(); syncCharBadge(); rerenderStats(); },
   respec: () => { const h = S.hero, c = respecCost(); if(S.run || h.gold < c) return; let n = 0; for(const k of ATTR_KEYS){ n += h.attr[k]; h.attr[k] = 0; } h.points += n; h.gold -= c; h.hp = Math.min(h.hp, heroStats().maxhp); toast(`${n} points returned. Spend them however you like.`); save(); render(); rerenderStats(); },
   lootSheet: () => { if(R() && R().loot.length) openSheet(lootSheet(),'loot'); else closeSheet(); },
   closeSheet: () => closeSheet(),
@@ -5954,11 +5958,11 @@ const ACT = {
   learn: id => { const h = S.hero; if(S.run && S.run.phase==='combat'){ toast('You can’t learn talents mid-fight.'); return; }
     for(const [bi, b] of TALENTS[h.cls].entries()){ const t = b.list.find(x => x.id===id); if(!t) continue; if(b.sub && !h.sub) return;
       if((h.tp||0) < 1 || talentRank(id) >= t.max || branchPoints(h.cls, bi) < t.req) return;
-      h.tal[id] = talentRank(id) + 1; h.tp--; h.hp = Math.min(h.hp, heroStats().maxhp); save(); updateHud(); rerenderTalents(); return; } },
+      h.tal[id] = talentRank(id) + 1; h.tp--; h.hp = Math.min(h.hp, heroStats().maxhp); save(); updateHud(); refreshBehindSheet(); rerenderTalents(); return; } },
   keystone: arg => { const h = S.hero, [tier, id] = arg.split('|'); if(S.run && S.run.phase==='combat'){ toast('You can’t choose a keystone mid-fight.'); return; }
     if(h.lvl < +tier || (h.keys||{})[tier] || !KEYSTONES[h.cls][tier].find(x => x.id===id)) return;
-    h.keys = h.keys || {}; h.keys[tier] = id; h.hp = Math.min(h.hp, heroStats().maxhp); save(); updateHud(); rerenderTalents(); },
-  talentRespec: () => { const h = S.hero, c = talentRespecCost(); if(S.run || h.gold < c) return; let n = 0; for(const k in h.tal) n += h.tal[k]; h.tal = {}; h.keys = {}; h.tp = (h.tp||0) + n; h.gold -= c; h.hp = Math.min(h.hp, heroStats().maxhp); toast(`${n} talent points returned, and your keystones can be chosen again.`); save(); updateHud(); rerenderTalents(); },
+    h.keys = h.keys || {}; h.keys[tier] = id; h.hp = Math.min(h.hp, heroStats().maxhp); save(); updateHud(); refreshBehindSheet(); rerenderTalents(); },
+  talentRespec: () => { const h = S.hero, c = talentRespecCost(); if(S.run || h.gold < c) return; let n = 0; for(const k in h.tal) n += h.tal[k]; h.tal = {}; h.keys = {}; h.tp = (h.tp||0) + n; h.gold -= c; h.hp = Math.min(h.hp, heroStats().maxhp); refreshBehindSheet(); toast(`${n} talent points returned, and your keystones can be chosen again.`); save(); updateHud(); rerenderTalents(); },
   shopTab: a => { shopTab = a; render(); },
   buy: a => { const f = findIn(S.shop.items, a); if(!f) return; const p = itemValue(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; S.shop.items.splice(f.i,1); addToBag(f.it); closeSheet(); toast(`Bought ${itemName(f.it)}.`); save(); render(); },
   buyStaple: a => { const it = mk(a, stapleLvl()); const p = itemValue(it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(it)) return noRoom(it); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
