@@ -1,6 +1,6 @@
 """Bring an AI-generated monster picture into the game as a sprite (96x96 frame by default; the drawn monsters are 48x48).
 
-    python3 import_monster.py source-art/monsters/slime.jpg slime [--frame 96] [--colors 40]
+    python3 import_monster.py source-art/monsters/slime.jpg slime [--frame 96] [--colors 40] [--grid 22.5]
 
 Takes an upscaled "pixel art" picture on a plain light background, removes the background, finds the picture's own
 pixel grid and samples one colour per cell, then fits it into the frame (bottom-aligned, like the drawn monsters),
@@ -16,6 +16,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('src'); ap.add_argument('key')
 ap.add_argument('--frame', type=int, default=96)  # sprites are shown scaled to the same box, so a 96 frame just has finer pixels
 ap.add_argument('--colors', type=int, default=40)
+ap.add_argument('--grid', type=float, default=0, help='size of one art pixel in the source, when it can\'t be found on its own')
 a = ap.parse_args()
 
 A = np.array(Image.open(a.src).convert('RGB')).astype(float)
@@ -41,7 +42,7 @@ gx = np.abs(np.diff(A, axis=1)).sum(-1).sum(0); gy = np.abs(np.diff(A, axis=0)).
 def peak(g):
     f = np.abs(np.fft.rfft(g - g.mean())); fr = np.fft.rfftfreq(len(g)); ok = (fr > 1 / 80) & (fr < 1 / 6)
     return 1 / fr[ok][np.argmax(f[ok])]
-px0, py0 = peak(gx), peak(gy)
+px0, py0 = (a.grid, a.grid) if a.grid else (peak(gx), peak(gy))
 px, phx = period(gx, px0 - 1.5, px0 + 1.5); py, phy = period(gy, py0 - 1.5, py0 + 1.5)
 xs = np.arange(phx, W, px); ys = np.arange(phy, H, py)
 gw, gh = len(xs) - 1, len(ys) - 1
