@@ -65,6 +65,7 @@ art-tools/          Python scripts that generate the 48x48 monster sprites
   cut_wall.py       Cuts the Old Wall and its eight stones out of source-art/old-wall.jpg and finds the sockets
   wall5.py          Bricks up four of the wall's hollows and cuts a fifth socket into the keystone
   abyss_bosses.py   Edric Fenn and the Ember, the two bosses beyond the wall
+  import_monster.py Brings in outside monster art (an upscaled pixel-art picture on a plain background): removes the background, snaps it to its own pixel grid and fits it in a 96x96 frame; patch_monster.py then swaps it into index.html. Sources live in source-art/monsters/
   cut_portraits.py  Cuts the townsfolk portraits out of source-art/portraits-set-1.jpg at their native pixel grid
   cut_buildings.py  Cuts town buildings out of an art sheet at their native pixel grid (python3 cut_buildings.py source-art/buildings-set-2.jpg sheet2 out.json)
   iso_scene2.py     Paints the town ground: grass, cobbled streets, plaza, trees, lamp posts
