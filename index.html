@@ -759,6 +759,12 @@ svg[shape-rendering]{display:block}
 .forgeodds.hot{border-color:var(--bad)}
 .rfpart .btn small{display:block;font-size:14px;opacity:.9}
 .rfpart .btn.risky{background:#8a2a1c;border-color:#3a0c08}
+.wtag{flex:none;align-self:center;margin-right:6px;font-size:15px;padding:0 4px;border:2px solid currentColor;color:#d08a3a;white-space:nowrap}
+.wtag.broken{color:#d0453a}
+.slot.worn{box-shadow:inset 0 -4px 0 #d08a3a}.slot.broken{box-shadow:inset 0 -4px 0 #d0453a}
+.bankbox{display:flex;gap:8px}.bankbal{flex:1;border:2px solid var(--line);padding:6px 8px;display:flex;flex-direction:column}.bankbal b{font-size:24px}
+.bankrow{display:flex;gap:6px;margin-top:6px}.bankrow input{flex:1;min-width:0;font:inherit;font-size:20px;padding:2px 8px;border:2px solid var(--frame);background:var(--panel2);color:var(--ink)}.bankrow .btn{flex:1}
+.gatewarn{border:2px solid #d08a3a;padding:6px 8px;margin:8px 0;font-size:18px}
 .ftag{flex:none;align-self:center;margin-right:6px;font-size:15px;color:var(--muted);white-space:nowrap}
 .ftag.hot{color:var(--bad)}
 .rfpart .locked{color:var(--rare)}
@@ -2324,8 +2330,8 @@ function heroLedger(){
   const h = S.hero, L = h.lvl, led = {};
   const put = (k, src, v, type, extra={}) => { if(!v) return; (led[k] = led[k]||[]).push(Object.assign({src, v, type}, extra)); };
   const tot = k => (led[k]||[]).reduce((a,e) => a+e.v, 0);
-  const items = SLOTS.filter(sl => h.equip[sl]).map(sl => ({sl, it:h.equip[sl], s:itemStats(h.equip[sl])}));
-  const gear = k => { for(const g of items) if(g.s[k]) put(k, itemNameHtml(g.it), g.s[k], 'gear', {rarity:g.it.rarity, slot:SLOT_NAME[g.sl]}); };
+  const items = SLOTS.filter(sl => h.equip[sl]).map(sl => ({sl, it:h.equip[sl], s:wornStats(h.equip[sl])}));
+  const gear = k => { for(const g of items) if(g.s[k]) put(k, itemNameHtml(g.it) + (wears(g.it) && wearState(g.it) ? ` (${wearState(g.it)})` : ''), g.s[k], 'gear', {rarity:g.it.rarity, slot:SLOT_NAME[g.sl]}); };
   const C = CLASSES[h.cls] || CLASSES.warrior, TL = heroTal();
   for(const a of ATTR_KEYS){ put(a, 'Base', 5, 'base'); put(a, `${C.name} head start`, (C.attr||{})[a]||0, 'class'); put(a, 'Points you spent', h.attr[a], 'points'); gear(a); }
   const A = {}; for(const a of ATTR_KEYS) A[a] = Math.max(0, tot(a));
@@ -2594,7 +2600,7 @@ const PERKS = {
   pouch:{b:'apothecary', name:'Potion Pouches', desc:'+3 potion bag slots per level.', max:5, base:3000, pow:1.5, now:l => `Potion bag holds ${POTION_BASE+3*l}`},
   holster:{b:'apothecary', name:'Scroll Case', desc:'+3 scroll bag slots per level.', max:5, base:3000, pow:1.5, now:l => `Scroll bag holds ${SCROLL_BASE+3*l}`},
   favor:{b:'smithy', name:'Smith’s Favor', desc:'Shop gear is one item level higher per level. Level 1 lets the smith reforge Masterwork; level 2 adds Ancient and of the Titan.', max:3, base:8000, pow:1.6, repStep:3, now:l => `Shop gear +${l} levels; reforges can roll ${l >= 2 ? 'Masterwork, Ancient and of the Titan' : 'Masterwork'}`},
-  vault:{b:'bank', name:'Vault', desc:'When a hero dies, 5% more of their gold passes to the next one, per level.', max:5, base:4000, pow:1.6, now:l => `The next hero inherits ${30+l*5}% of a fallen hero’s gold`},
+  vault:{b:'bank', name:'Vault', desc:'Pell takes 2% less of every deposit, per level.', max:5, base:4000, pow:1.6, now:l => `Pell’s cut: ${bankFee(l)}% of each deposit`},
   charts:{b:'cartographer', name:'Master Charts', desc:'The stairs are marked on every floor’s map.', max:1, base:100000, pow:1, rep:6, now:l => 'Stairs always marked'}
 };
 function perk(id){ return (S && S.perks && S.perks[id]) || 0; }
@@ -2612,7 +2618,7 @@ const BUILDINGS = {
   square:{name:'Town Square', x:2, y:2, desc:'A fountain, and a little peace.'},
   smithy:{name:'Smithy', x:1, y:2, desc:'Reforge your gear, commission new pieces, and earn the smith’s favor.'},
   apothecary:{name:'Apothecary', x:3, y:2, desc:'Wenna’s workbench for brewing, belt pouches, and work for gatherers.'},
-  bank:{name:'Bank', x:0, y:2, desc:'Protect your gold from death.'},
+  bank:{name:'Bank', x:0, y:2, desc:'Gold in the bank survives your death. Gold in your pack doesn’t.'},
   cartographer:{name:'Cartographer', x:4, y:2, desc:'Maps of the deep, for those who’ve been there.'}
 };
 const ROADS = ['gate|guild','guild|shop','guild|tavern','shop|yard','tavern|temple','guild|square','square|smithy','square|apothecary','yard|bank','temple|cartographer','shop|smithy','tavern|apothecary'];
@@ -2747,6 +2753,7 @@ function bankRun(){
     if(talks.length){ S.hobTalk = talks[0]; S.hobNext = talks[1] || null; } }
   if(t.page && !hobState().ready){ hobState().ready = true; notes.unshift('A page of Edric’s journal is home. Big Hob will want to see it'); }
   for(const id of (t.stones||[])){ if(!S.stones[id]) S.stones[id] = 'held'; S.hobTalk = S.wallFound ? 'another' : 'first'; notes.unshift(S.wallFound ? `The ${stoneName(id)} is home. Big Hob wants a word` : 'Something in your pack hums. Big Hob is waving you over from the tavern door'); }
+  { const w = SLOTS.map(sl => S.hero.equip[sl]).filter(it => wears(it) && wearState(it)); if(w.length) notes.push(`${w.length === 1 ? `Your ${itemName(w[0])} needs` : 'Some of your gear needs'} Durik’s hammer`); }
   const gold = Math.max(0, S.hero.gold - t.gold0);
   for(const q of activeQuests()){
     const before = q.have;
@@ -2825,6 +2832,65 @@ function questRow(q){
     ${q.kind==='gather' && q.status==='offered' ? (() => { const have = (S.mats||{})[q.target]||0; return `<br><span class="sub qhave ${have >= q.need ? 'up' : ''}">You have ${have} of ${q.need}${have >= q.need ? '. Ready to turn in as soon as you accept.' : ''}</span>`; })() : ''}
     ${q.status==='active' ? `<div class="qbar"><i style="width:${pct}%"></i><span>${prog}/${q.need}</span></div>` : ''}</div>${btn}</div>`;
 }
+/* ---------- what gold is for ----------
+   Gold in your pack dies with you. Gold in the bank waits for the next hero, minus Pell's cut.
+   Gear wears down fight by fight and costs real money to keep up, and going down deep costs money too. */
+const bankFee = (l = perk('vault')) => Math.max(0, 10 - 2*l);
+function bankBal(){ return S.bank || 0; }
+function bankHtml(){
+  const h = S.hero, fee = bankFee();
+  return `<h3 class="section-h">Your account</h3>
+    <div class="bankbox"><div class="bankbal"><span class="sub">In the vault</span><b>${priceTag(bankBal().toLocaleString())}</b></div><div class="bankbal"><span class="sub">In your pack</span><b>${priceTag(h.gold.toLocaleString())}</b></div></div>
+    <p class="sub" style="margin:6px 0">Gold in the vault is safe forever, and whoever comes after you can draw on it. Gold you carry down the stairs dies with you. ${fee ? `Pell keeps <b>${fee}%</b> of every deposit.` : 'Pell banks your gold for free.'} Withdrawals cost nothing.</p>
+    <div class="bankrow"><input id="bankAmt" type="number" inputmode="numeric" min="1" placeholder="Amount"><button class="btn sm" data-act="bankDeposit">Deposit</button><button class="btn sm" data-act="bankWithdraw">Withdraw</button></div>
+    <div class="bankrow"><button class="btn sm primary" data-act="bankDeposit" data-arg="all" ${h.gold < 1 ? 'disabled' : ''}>Deposit everything</button><button class="btn sm" data-act="bankWithdraw" data-arg="all" ${bankBal() < 1 ? 'disabled' : ''}>Withdraw everything</button></div>`;
+}
+function bankMove(dir, a){
+  const h = S.hero, inp = $('#bankAmt');
+  let n = a === 'all' ? (dir > 0 ? h.gold : bankBal()) : Math.floor(+((inp && inp.value) || 0));
+  if(!(n > 0)) return toast('Type an amount first.');
+  if(dir > 0){ n = Math.min(n, h.gold); if(n < 1) return; const cut = Math.ceil(n*bankFee()/100); h.gold -= n; S.bank = bankBal() + n - cut; toast(`Deposited ${(n-cut).toLocaleString()} gold${cut ? `. Pell kept ${cut.toLocaleString()}` : ''}.`); }
+  else { n = Math.min(n, bankBal()); if(n < 1) return; S.bank = bankBal() - n; h.gold += n; toast(`Withdrew ${n.toLocaleString()} gold.`); }
+  save(); render();
+}
+/* durability: 100 when new. Worn (25 or less) gear gives 80% of its stats, broken (0) gear gives half. */
+const dur = it => it.dur === undefined ? 100 : it.dur;
+const wearMult = it => dur(it) <= 0 ? .5 : dur(it) <= 25 ? .8 : 1;
+const wears = it => it && isGear(it) && !['neck','ring'].includes(IBASE[it.base].kind);
+function wearState(it){ const d = dur(it); return d <= 0 ? 'broken' : d <= 25 ? 'worn' : ''; }
+function wearTag(it){ const w = wears(it) && wearState(it); return w ? `<span class="wtag ${w}">${w === 'broken' ? 'Broken' : 'Worn'}</span>` : ''; }
+function wornStats(it){ const s = itemStats(it), m = wears(it) ? wearMult(it) : 1; if(m < 1) for(const k in s) if(typeof s[k] === 'number') s[k] = Math.round(s[k]*m); return s; }
+function wearGear(k){
+  const h = S.hero, hit = [];
+  const wpn = h.equip.weapon; if(wears(wpn)) hit.push([wpn, .5*k]);
+  const arm = SLOTS.filter(sl => sl !== 'weapon' && wears(h.equip[sl])).map(sl => h.equip[sl]);
+  if(arm.length) hit.push([pick(arm), 1.5*k]);
+  for(const [it, n] of hit){ const before = wearState(it); it.dur = Math.max(0, Math.round((dur(it) - n)*10)/10); const now = wearState(it);
+    if(now !== before) log(now === 'broken' ? `<b class="down">Your ${itemName(it)} breaks.</b> It still works, barely: half its strength.` : `<b class="down">Your ${itemName(it)} is badly worn.</b> It’s lost some of its edge. Durik can fix it in town.`); }
+}
+function repairCost(it){ return Math.max(5, Math.ceil(itemValue(it) * .04 * (100 - dur(it)) / 5) * 5); }
+function needsRepair(){ const h = S.hero; return [...SLOTS.map(sl => h.equip[sl]), ...h.bag].filter(it => wears(it) && dur(it) < 100); }
+function repairHtml(){
+  const L = needsRepair(); if(!L.length) return `<h3 class="section-h">Repairs</h3><p class="empty-note">Your gear is in good shape.</p>`;
+  const all = L.reduce((a, it) => a + repairCost(it), 0), g = S.hero.gold;
+  return `<h3 class="section-h">Repairs</h3><p class="sub" style="margin-bottom:6px">Gear wears down with every fight. Worn gear gives 80% of its stats, broken gear half. The better the gear, the more it costs to fix.</p>
+    <div class="rows">${L.map(it => `<div class="row r-${it.rarity}"><span class="ico">${ICON[IBASE[it.base].icon]}</span><span style="flex:1"><span class="nm">${itemNameHtml(it)}</span> ${wearTag(it)}<br><span class="sub">Durability ${Math.floor(dur(it))}/100${wornSlot(it) ? ', equipped' : ''}</span></span><button class="btn sm" data-act="repair" data-arg="${it.uid}" ${g < repairCost(it) ? 'disabled' : ''}>${priceTag(repairCost(it).toLocaleString())}</button></div>`).join('')}</div>
+    ${L.length > 1 ? `<button class="btn primary" style="width:100%;margin-top:6px" data-act="repair" data-arg="all" ${g < all ? 'disabled' : ''}>Repair everything ${priceTag(all.toLocaleString())}</button>` : ''}`;
+}
+function repair(a){
+  const L = a === 'all' ? needsRepair() : needsRepair().filter(it => it.uid === a);
+  const c = L.reduce((x, it) => x + repairCost(it), 0); if(!L.length || S.hero.gold < c) return;
+  S.hero.gold -= c; for(const it of L) it.dur = 100;
+  toast(L.length > 1 ? `Durik works through the pile. Everything’s like new.` : `Durik hammers out the dents. Good as new.`); save(); render();
+}
+/* the cartographer's survey: the stairs marked on every floor of your next run */
+function surveyCost(){ const d = S.hero.deepest || 1; return Math.round((60 + 10*d + 1.5*d*d)/5)*5; }
+function surveyHtml(){
+  if(perk('charts')) return '';
+  const c = surveyCost();
+  return `<h3 class="section-h">Survey</h3><div class="row upg"><div class="upgtext"><span class="nm">Charts for one run</span><br><span class="sub">The stairs are marked on every floor of your next run. The deeper you’ve been, the more there is to copy.</span></div>
+    ${S.survey ? '<span class="maxed">Bought</span>' : `<button class="btn sm" data-act="buySurvey" ${S.hero.gold < c ? 'disabled' : ''}>${priceTag(c.toLocaleString())}</button>`}</div>`;
+}
 function buildingView(b){
   const B = BUILDINGS[b], rep = (S.rep||{})[b] || 0;
   const perks = Object.keys(PERKS).filter(id => PERKS[id].b === b);
@@ -2839,13 +2905,14 @@ function buildingView(b){
       ${!worn.length && !gear.length ? '<p class="empty-note">You have no gear to reforge.</p>' : ''}` + durikHtml(false);
   }
   if(b==='cartographer'){
-    extra = `<p class="sub" style="margin-top:8px">“Every map I sell was walked by someone. Most of them came back.”</p>`;
+    extra = `<p class="sub" style="margin-top:8px">“Every map I sell was walked by someone. Most of them came back.”</p>` + surveyHtml();
   }
+  if(b==='bank') extra = bankHtml();
   return `<div class="town"><button class="back" data-act="go" data-arg="town">${ICON.back} Emberhold</button>
     <h1 class="bname">${B.name}</h1>${keeperHtml(b, QUEST_GIVERS.includes(b) ? `reputation ${rep}` : '')}
-    ${b==='apothecary' || b==='temple' ? extra : ''}${b==='smithy' ? durikHtml(true) : ''}
-    ${perks.length ? `<h3 class="section-h">Upgrades <small class="sub">Permanent</small></h3><div class="rows">${perks.map(perkRow).join('')}</div>` : ''}
-    ${b==='apothecary' || b==='temple' ? '' : extra}${questsHtml(b)}</div>`;
+    ${b==='apothecary' || b==='temple' ? extra : ''}${b==='smithy' ? durikHtml(true) + repairHtml() : ''}
+    ${b==='bank' ? extra : ''}${perks.length ? `<h3 class="section-h">Upgrades <small class="sub">Permanent</small></h3><div class="rows">${perks.map(perkRow).join('')}</div>` : ''}
+    ${['apothecary','temple','bank'].includes(b) ? '' : extra}${questsHtml(b)}</div>`;
 }
 function questsHtml(b){
   return QUEST_GIVERS.includes(b) ? `<h3 class="section-h">${TOWNFOLK[b].name.split(' ').slice(-1)[0]}’s work</h3>
@@ -3024,7 +3091,7 @@ function centerTown(){}
 /* Walk the roads: along your street, turn at the corner of the target's block, then up to its door. */
 let townMoving = false;
 async function townGo(k){
-  if(k==='gate') return (S.abyss || waystones(false).length) ? openSheet(gateSheet(), 'gate') : enterDungeon(false);
+  if(k==='gate') return (S.abyss || waystones(false).length || S.hero.gold >= 100 || needsRepair().some(it => wornSlot(it) && wearState(it))) ? openSheet(gateSheet(), 'gate') : enterDungeon(false);
   if(k==='square') return toast('You sit by the fountain a while. It’s quiet up here.');
   return ACT.go(k);
 }
@@ -3051,7 +3118,7 @@ async function townWalkUnused(k){
     el.classList.remove('walking'); townMoving = false;
   }
   S.townPos = to;
-  if(k==='gate') return (S.abyss || waystones(false).length) ? openSheet(gateSheet(), 'gate') : enterDungeon(false);
+  if(k==='gate') return (S.abyss || waystones(false).length || S.hero.gold >= 100 || needsRepair().some(it => wornSlot(it) && wearState(it))) ? openSheet(gateSheet(), 'gate') : enterDungeon(false);
   if(k==='square') return toast('You sit by the fountain a while. It’s quiet up here.');
   ACT.go(k);
 }
@@ -3065,7 +3132,9 @@ function gateSheet(){
       <div class="waygrid"><button class="btn ${abyss ? 'abyssbtn' : 'primary'} way" data-act="${abyss ? 'enterAbyss' : 'enterDepths'}" data-arg="1">Floor 1<span class="sub">Free</span></button>${ways(abyss)}</div>
     </div>`;
   return `<div class="grab"></div><h3 class="sheet-title">The Dungeon Gate</h3>
-    <p class="sub">Waystones open on every 10th floor once you’ve reached it and made it home alive. Using one costs a toll.</p>
+    <p class="sub">${waystones(false).length ? 'Waystones open on every 10th floor once you’ve reached it and made it home alive. Using one costs a toll.' : 'The stairs go down into the dark.'}</p>
+    ${g >= 100 ? `<div class="gatewarn"><b>You’re carrying ${g.toLocaleString()} gold.</b> If you die down there, it’s gone. <button class="linkbtn" data-act="gateTo" data-arg="bank">Bank it first</button></div>` : ''}
+    ${(() => { const w = SLOTS.map(sl => S.hero.equip[sl]).filter(it => wears(it) && wearState(it)); return w.length ? `<div class="gatewarn"><b>${w.length === 1 ? `Your ${itemName(w[0])} is ${wearState(w[0])}.` : `${w.length} pieces of your gear are worn or broken.`}</b> <button class="linkbtn" data-act="gateTo" data-arg="smithy">See Durik</button></div>` : ''; })()}
     ${section(false)}${S.abyss ? section(true) : ''}
     <div class="sheet-actions"><button class="btn" data-act="closeSheet">Not yet</button></div>`;
 }
@@ -3719,7 +3788,7 @@ const CANDLES = {
   ysolde:{name:'Ysolde’s Candle', ch:4, good:'+6% life steal', bad:'−20% gold found'}
 };
 const CANDLE_ICON = PI(['.....y......','....yoy.....','....yoy.....','.....o......','.....k......','....wwww....','....wwww....','....wwdw....','....wwdw....','....wwww....','...######...','............'], {o:'#ff9a3c', k:'#2a2026'});
-function candleCost(){ return Math.round((40 + 15 * (S.hero.deepest||0)) * (mState().ch >= 4 ? .5 : 1) / 5) * 5; }
+function candleCost(){ const d = S.hero.deepest||0; return Math.round((40 + 15*d + 1.5*d*d) * (mState().ch >= 4 ? .5 : 1) / 5) * 5; }
 const candleNow = () => S.run ? S.run.candle : S.candle;
 function candleLedger(put, tot){
   const c = candleNow(); if(!c || !CANDLES[c]) return; const n = CANDLES[c].name;
@@ -4164,7 +4233,7 @@ function render(){
 function itemRow(it, ctx, right=''){
   return `<div class="row r-${it.rarity}"><button class="rowmain" data-act="item" data-arg="${it.uid}|${ctx}">
     <span class="ico">${ICON[IBASE[it.base].icon]}</span>
-    <span><span class="nm">${itemNameHtml(it)}${it.qty > 1 ? ` <span class="qty">x${it.qty}</span>` : ''}</span><br><span class="sub">Lv ${it.ilvl} ${kindName(it)}, ${itemShort(it)}</span></span></button>${['shopBuy','merchant','shopSell'].includes(ctx) ? '' : worthTag(it)}${right}</div>`;
+    <span><span class="nm">${itemNameHtml(it)}${it.qty > 1 ? ` <span class="qty">x${it.qty}</span>` : ''}</span><br><span class="sub">Lv ${it.ilvl} ${kindName(it)}, ${itemShort(it)}</span></span></button>${wearTag(it)}${['shopBuy','merchant','shopSell'].includes(ctx) ? '' : worthTag(it)}${right}</div>`;
 }
 function worthTag(it){ return `<span class="worth" title="Sells for ${sellPrice(it)} gold"><span class="coin"></span>${sellPrice(it)}</span>`; }
 function priceTag(n){ return `<span class="price"><span class="coin"></span>${n}</span>`; }
@@ -4172,7 +4241,7 @@ function dollHtml(){
   const h = S.hero, twoH = h.equip.weapon && IBASE[h.equip.weapon.base].two;
   return `<div class="doll">${SLOTS.map(sl => {
     const it = h.equip[sl];
-    if(it) return `<button class="slot r-${it.rarity}" data-act="item" data-arg="${it.uid}|equipped" aria-label="${SLOT_NAME[sl]}: ${itemName(it)}">${ICON[IBASE[it.base].icon]}<span>${SLOT_NAME[sl]}</span></button>`;
+    if(it) return `<button class="slot r-${it.rarity} ${wears(it) ? wearState(it) : ''}" data-act="item" data-arg="${it.uid}|equipped" aria-label="${SLOT_NAME[sl]}: ${itemName(it)}">${ICON[IBASE[it.base].icon]}<span>${SLOT_NAME[sl]}</span></button>`;
     const note = sl==='shield' && twoH ? 'Two hands' : SLOT_NAME[sl];
     return `<div class="slot empty" aria-label="${SLOT_NAME[sl]} empty">${ICON[SLOT_ICON[sl]]}<span>${note}</span></div>`;
   }).join('')}</div>`;
@@ -4298,7 +4367,7 @@ function dungeonView(){
     return `<div class="dun"><div class="panel">
       <h2>${h.name} has fallen</h2><p class="lead">${h.name} the ${C.name}, level ${h.lvl}, was slain on floor ${r.depth}${r.abyss ? ' of the Abyss' : ''} by ${article(r.killer).toLowerCase()} ${r.killer}.</p>
       <div class="rewards"><div class="reward"><b>${h.kills||0}</b><span>Monsters slain</span></div><div class="reward"><b>${h.deepest}</b><span>Deepest floor</span></div><div class="reward"><b>${h.runs||1}</b><span>Runs</span></div></div>
-      <p class="empty-note">Death is the end of every hero’s story. ${h.name}’s gear goes into the ground with them. Emberhold remembers: their name goes up in the Guild Hall, your stash and the town stay as they are, and ${r.estate} gold from their purse passes to whoever comes next.${r.track && r.track.stones && r.track.stones.length ? ` <b class="down">The ${r.track.stones.map(stoneName).join(' and the ')} slipped back into the dark.</b>` : ''}${r.track && r.track.page ? ' <b class="down">Edric’s page is lost to the dark again.</b>' : ''}${r.track && r.track.rubbing ? ' <b class="down">Your copy of the Wardens’ roll is lost with them.</b>' : ''}${r.track && r.track.sample ? ' <b class="down">The flask of spring water shatters with them.</b>' : ''}${r.track && r.track.relic ? ' <b class="down">Ysolde’s reliquary is lost to the dark again.</b>' : ''}${r.track && r.track.blade ? ' <b class="down">The blade with Durik’s mark goes back into the dark.</b>' : ''}${r.lostHammer ? ' <b class="down">Widowmaker is gone with them. Somehow, by morning, it hangs on Durik’s wall again.</b>' : ''}${r.track && r.track.souls ? ' <b class="down">The names of the dead they laid to rest are forgotten.</b>' : ''}${r.lostWall ? (r.wallKnown ? ` <b class="down">Back in town, the Old Wall shudders. ${r.lostWall === 1 ? 'Its stone falls' : `All ${r.lostWall} of its stones fall`} out and roll back into the deep.</b>` : ` <b class="down">The strange humming stone you left in town is gone.</b>`) : ''}</p>
+      <p class="empty-note">Death is the end of every hero’s story. ${h.name}’s gear goes into the ground with them. Emberhold remembers: their name goes up in the Guild Hall, your stash and the town stay as they are. ${r.lostGold ? `<b class="down">The ${r.lostGold.toLocaleString()} gold in their pack is gone.</b> ` : ''}${bankBal() ? `The ${bankBal().toLocaleString()} gold in the bank waits for whoever comes next.` : 'Nothing was in the bank.'}${r.track && r.track.stones && r.track.stones.length ? ` <b class="down">The ${r.track.stones.map(stoneName).join(' and the ')} slipped back into the dark.</b>` : ''}${r.track && r.track.page ? ' <b class="down">Edric’s page is lost to the dark again.</b>' : ''}${r.track && r.track.rubbing ? ' <b class="down">Your copy of the Wardens’ roll is lost with them.</b>' : ''}${r.track && r.track.sample ? ' <b class="down">The flask of spring water shatters with them.</b>' : ''}${r.track && r.track.relic ? ' <b class="down">Ysolde’s reliquary is lost to the dark again.</b>' : ''}${r.track && r.track.blade ? ' <b class="down">The blade with Durik’s mark goes back into the dark.</b>' : ''}${r.lostHammer ? ' <b class="down">Widowmaker is gone with them. Somehow, by morning, it hangs on Durik’s wall again.</b>' : ''}${r.track && r.track.souls ? ' <b class="down">The names of the dead they laid to rest are forgotten.</b>' : ''}${r.lostWall ? (r.wallKnown ? ` <b class="down">Back in town, the Old Wall shudders. ${r.lostWall === 1 ? 'Its stone falls' : `All ${r.lostWall} of its stones fall`} out and roll back into the deep.</b>` : ` <b class="down">The strange humming stone you left in town is gone.</b>`) : ''}</p>
       <div class="stack"><button class="btn primary" data-act="heroFalls">Their story ends</button></div>
     </div></div>`;
   }
@@ -4489,7 +4558,7 @@ function itemCard(it, title){
   const aff = [it.pre?['Prefix',IPRE[it.pre]]:null, it.suf?['Suffix',ISUF[it.suf]]:null].filter(Boolean).map(([kind,a]) =>
     `<div class="afh ${a.neg?'negh':''}">${a.name}</div><ul>${itemAffixLines(a,it).map(l=>`<li class="${l.good?'up':'down'}">${l.t}</li>`).join('')}</ul>`).join('');
   return `<div class="card r-${it.rarity} ${title==='Equipped'?'cur':''}"><div class="k">${title}</div>
-    <div class="cn">${itemNameHtml(it)}</div><div class="sub">Lv ${it.ilvl} ${kindName(it)}</div>
+    <div class="cn">${itemNameHtml(it)}</div><div class="sub">Lv ${it.ilvl} ${kindName(it)}${wears(it) ? ` · <span class="${wearState(it) ? 'down' : ''}">durability ${Math.floor(dur(it))}/100${wearState(it) ? `, ${wearState(it)}: ${wearState(it) === 'broken' ? 'half' : '80% of'} its stats` : ''}</span>` : ''}</div>
     <div class="cardworth">${it.leg ? '<span>Not for sale</span>' : `${priceTag(sellPrice(it))}<span>sell value</span>`}</div>
     <ul class="basel">${base.join('')}</ul>${aff}${it.leg ? `<div class="afh legn">Legendary · ${IBASE[it.base].name}</div><p class="sub legl">${LEGENDS[it.leg].lore}</p>` : ''}
     </div>`;
@@ -4769,7 +4838,7 @@ function heroPickView(){
     <div class="clscards">${cards}</div>
     ${k ? `<div class="namebox"><label for="heroName" class="sub">Name</label><div class="namerow"><input id="heroName" maxlength="18" value="${S.pickName||''}" autocomplete="off"><button class="btn sm" data-act="rerollName">Another</button></div></div>
       <div class="stack"><button class="btn primary" data-act="beginHero">Begin as a ${CLASSES[k].name}</button></div>
-      ${S.estate ? `<p class="sub" style="text-align:center">${last.name} left ${S.estate} gold for you.</p>` : ''}` : '<p class="empty-note">Tap a class to choose it.</p>'}
+      ${bankBal() ? `<p class="sub" style="text-align:center">${bankBal().toLocaleString()} gold waits in the bank.</p>` : ''}` : '<p class="empty-note">Tap a class to choose it.</p>'}
   </div>`;
 }
 function heroesHtml(){
@@ -4965,7 +5034,7 @@ function genFloor(depth){
 }
 
 /* ---------- what you can see ---------- */
-const charted = (fl, k) => !!(fl.rooms[k] && (fl.owl || (perk('charts') && fl.rooms[k].t==='stairs')));
+const charted = (fl, k) => !!(fl.rooms[k] && (fl.owl || ((perk('charts') || (S.run && S.run.survey)) && fl.rooms[k].t==='stairs')));
 function shown(fl, k){ return fl.visited[k] || charted(fl, k) || neighbors(fl, k).some(n => fl.visited[n]); }
 function typeKnown(fl, k){ return fl.visited[k] || charted(fl, k) || (fl.suf === 'echoes' && shown(fl, k)); }
 function pending(rm){ return (rm.t==='mon' && !rm.done) || (rm.t==='trap' && !rm.done); }
@@ -5345,7 +5414,7 @@ function floorIntro(){
   document.body.appendChild(el);
 }
 /* Waystones: reach a floor that's a multiple of 10 and make it home alive, and you can start runs there for a toll. */
-const wayToll = (d, abyss) => 2*d*d*(abyss ? 3 : 1);
+const wayToll = (d, abyss) => 3*d*d*(abyss ? 3 : 1);
 function waystones(abyss){ const h = S.hero; h.ways = h.ways || {depths:[], abyss:[]}; return h.ways[abyss ? 'abyss' : 'depths']; }
 function enterDungeon(abyss, way){
   closeSheet(); S.scorch = false;
@@ -5354,7 +5423,7 @@ function enterDungeon(abyss, way){
   const start = way ? way + 1 : 1;
   if(way){ const t = wayToll(way, abyss); if(!waystones(abyss).includes(way) || S.hero.gold < t) return; S.hero.gold -= t; }
   S.stabled = false;   // the stable is free once per visit to town
-  S.run = {depth:start, mon:null, pg:0, mg:0, log:[], pb:{}, mb:{}, phase:'explore', loot:[], kills:0, abyss, candle:S.candle || null}; S.candle = null;
+  S.run = {depth:start, mon:null, pg:0, mg:0, log:[], pb:{}, mb:{}, phase:'explore', loot:[], kills:0, abyss, candle:S.candle || null, survey:!!S.survey}; S.candle = null; S.survey = false;
   rollRunAffixes(S.run);
   newFloor(start);
   S.hero.deepest = Math.max(S.hero.deepest, start);
@@ -5664,6 +5733,7 @@ function victory(){
   const r = R(), m = r.mon, ms = monStats(m), hs = heroStats();
   if(r.phase!=='combat') return;
   r.phase = 'loot'; r.kills++; S.hero.kills = (S.hero.kills||0) + 1;
+  wearGear(m.boss ? 4 : (m.champion || m.elite) ? 2 : 1);
   { const TL = heroTal(); if(TL.killHealPct){ const v = Math.min(hs.maxhp - S.hero.hp, Math.round(hs.maxhp*TL.killHealPct/100)); if(v > 0) S.hero.hp += v; } }
   const xp = Math.max(1, Math.round(ms.xp*(1+hs.xp/100)*xpScale(m)));
   const gold = Math.max(1, Math.round(ms.gold*rand(.8,1.25)*(1+hs.gold/100))) + (m.stolen||0);
@@ -5712,8 +5782,8 @@ function onDeath(){
   if(heroTal().lastStand && !r.lsUsed && r.phase==='combat'){ r.lsUsed = true; S.hero.hp = 1; log('<b>Not yet.</b> You refuse to fall, and stand with 1 health.'); floatNum('Last stand','hero','heal'); updateHud(); return; }
   r.phase = 'dead'; S.hero.hp = 0; updateHud();
   r.killer = monName(r.mon);
-  // death ends the hero: their gear goes into the ground with them, and part of their purse passes on
-  r.estate = Math.floor(S.hero.gold*(.3 + .05*perk('vault'))); r.lostGold = S.hero.gold - r.estate;
+  // death ends the hero: their gear goes into the ground with them, and so does every coin in their pack (the bank keeps the rest)
+  r.estate = 0; r.lostGold = S.hero.gold;
   { const st = stats(); st.deaths++; st.mostLost = Math.max(st.mostLost, r.lostGold); }
   if([...heroLists(), Object.values(S.hero.equip)].some(l => l.some(x => x && x.leg === 'widowmaker'))){ dState().hammer = 'wall'; r.lostHammer = true; }
   // the Old Wall and the Abyss belong to one hero: their death empties it
@@ -6048,6 +6118,9 @@ const ACT = {
     else toast(`The ${stoneName(a)} slides into place. ${STONES.length - stonesPlaced()} to go.`);
     save(); render(); },
   enterDepths: a => { closeSheet(); enterDungeon(false, +a || 1); },
+  bankDeposit: a => bankMove(1, a), bankWithdraw: a => bankMove(-1, a), repair: a => repair(a),
+  buySurvey: () => { const c = surveyCost(); if(S.survey || perk('charts') || S.hero.gold < c) return; S.hero.gold -= c; S.survey = true; save(); render(); toast('The cartographer rolls up a bundle of charts. They go down with you next run.'); },
+  gateTo: b => { closeSheet(); ACT.go(b); },
   enterAbyss: a => { closeSheet(); enterDungeon(true, +a || 1); },
   pack: a => { if(!canAct()) return; openSheet(packSheet(a), 'pack'); },
   searchSecret: () => searchSecret(),
@@ -6508,7 +6581,7 @@ function syncMusicBtn(){ const b = $('#musBtn'); if(!b) return; b.classList.togg
    They wait for any other card (the story, a floor card, an open sheet) to close first. */
 const TIPS = [
   {id:'dead', when: r => r && r.phase==='dead', title:'You died',
-    text:'Death is the end of a hero. Their gear and bag go into the ground with them, and a new hero takes their place with part of their gold. The town remembers them, and anything in the Tavern stash is kept for whoever comes next.'},
+    text:'Death is the end of a hero. Their gear and bag go into the ground with them, and so does every coin they were carrying. Gold in the <b>Bank</b> waits for the new hero who takes their place. The town remembers them, and anything in the Tavern stash is kept for whoever comes next.'},
   {id:'fight', when: r => r && r.phase==='combat', title:'Fighting',
     text:'Fights go in turns, and the Next row shows who acts next. <b>Attack</b> to hit, use your class <b>skill</b> (the button in the middle; it needs a few turns to recharge), or <b>Flee</b> back the way you came. The <b>Potions</b> button heals you. Your card under the monster shows your health. Watch it: if it runs out, you die.'},
   {id:'loot', when: r => r && r.phase==='loot', title:'Loot',
@@ -6520,7 +6593,7 @@ const TIPS = [
   {id:'explore', when: r => r && r.phase==='explore', title:'Exploring',
     text:'Each square on the map is a room. Tap a room next to yours to walk into it. You won’t know what’s inside until you step in, and monsters attack as soon as you do. Find the stairs to go deeper. You can only head back to town from the stairs, or from where you came in on floor 1.'},
   {id:'home', when: r => !r && S.tipHome && S.screen==='town', title:'Home safe',
-    text:'Everything you carried home is yours to keep now. Sell loot at the <b>Shop</b>, rest at the <b>Tavern</b> and store valuables in its stash, where they outlive any hero. Townsfolk in each building offer quests for gold and reputation, and reputation unlocks their upgrades.'},
+    text:'Everything you carried home is yours to keep now. Sell loot at the <b>Shop</b>, rest at the <b>Tavern</b> and store valuables in its stash, where they outlive any hero. Put your gold in the <b>Bank</b>: whatever you carry down the stairs dies with you. Durik at the <b>Smithy</b> repairs gear that fighting has worn down. Townsfolk in each building offer quests for gold and reputation, and reputation unlocks their upgrades.'},
   {id:'quests', when: r => !r && QUEST_GIVERS.includes(S.screen), title:'Quests and upgrades',
     text:'Townsfolk give quests. You can hold one at a time, and progress only counts when you come home alive. Finishing quests earns gold and reputation here, and reputation unlocks this building’s permanent upgrades.'},
   {id:'tavern', when: r => !r && S.screen==='tavern', title:'The Tavern',
