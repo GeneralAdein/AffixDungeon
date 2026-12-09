@@ -520,15 +520,6 @@ svg[shape-rendering]{display:block}
 .roommap{position:relative;flex:1 1 auto;min-height:0;margin:6px 12px 0;border:2px solid var(--frame);overflow:auto;display:flex;background-color:#0b0b10;background-image:linear-gradient(rgba(6,6,10,.84),rgba(6,6,10,.84)),var(--floor);background-size:auto,96px 96px;image-rendering:pixelated;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mapinner{position:relative;flex:none;margin:auto}
 .roommap:has(.dmap){background:#07070b}
-.fpbox{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
-.fpwrap{position:relative;flex:1 1 auto;min-height:160px;margin:6px 12px 0;border:2px solid var(--frame);background:#050508;overflow:hidden}
-#fpv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;cursor:pointer;touch-action:none}
-.fptorch{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 62%,rgba(255,160,70,.12),rgba(0,0,0,0) 42%,rgba(0,0,0,.3) 100%);animation:dflick 2.2s ease-in-out infinite}
-.fpcomp{position:absolute;left:8px;top:6px;font-family:'Pixelify Sans','VT323',monospace;font-weight:700;font-size:18px;line-height:1.3;color:#e8dcb8;background:rgba(5,5,8,.75);padding:0 7px;border:1px solid #6a6478;pointer-events:none}
-.fpctl{display:flex;gap:6px;margin:6px 12px 0;flex:none}
-.fpb{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0}
-.fpb.fpmap{flex:1.4}
-.fpmapbox{height:58vh;margin:6px 0;display:flex}
 .dmap{overflow:hidden}
 .dstone{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
 .droom{position:absolute;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#c9bfa6;outline-offset:-3px}
@@ -4258,7 +4249,7 @@ function render(){
   else if(QUEST_GIVERS.includes(S.screen)) v.innerHTML = buildingView(S.screen);
   else v.innerHTML = townView();
   if(S.run && S.run.phase==='combat') updateCombatUI();
-  if(S.run && S.run.phase==='explore'){ centerMap(false); requestAnimationFrame(walkHero); drawFP(); }
+  if(S.run && S.run.phase==='explore'){ centerMap(false); requestAnimationFrame(walkHero); }
   if(!S.run && (S.screen==='town' || !S.screen)) centerTown(false);
 }
 function itemRow(it, ctx, right=''){
@@ -5211,189 +5202,13 @@ function centerMap(smooth){
   if(box.scrollTo) box.scrollTo({left, top, behavior: smooth ? 'smooth' : 'auto'}); else { box.scrollLeft = left; box.scrollTop = top; }
 }
 
-/* ---------- the first-person view ----------
-   You stand in a room facing north, east, south or west, and see down the line of rooms ahead: stone walls in
-   perspective, doorways to the sides, and the dark of rooms you haven't walked yet. Drawn into a small canvas
-   (192x144) and scaled up crisp. Walking, turning and the automap in the corner all use the same rooms and
-   links as the map, so the rules don't change. */
-const FPW = 192; let FPH = 144, FPCY = 70;
-const FPS = [1, .56, .32, .19, .11, .065], FPF = [0, .2, .42, .62, .78, .9];
-const fpHw = t => { const i = Math.min(4, Math.floor(t)), f = t - i; return 96*(FPS[i] + (FPS[i+1]-FPS[i])*f); };
-const fpFog = t => { const i = Math.min(4, Math.floor(t)), f = t - i; return FPF[i] + (FPF[i+1]-FPF[i])*f; };
-const fpImgs = {};
-function fpImg(src){ let im = fpImgs[src]; if(!im){ im = fpImgs[src] = new Image(); im.onload = () => drawFP(); im.src = src; } return im.complete && im.naturalWidth ? im : null; }
-const fpTex = {};
-function fpBrick(P){
-  const TH = Math.max(32, Math.round(32*FPCY/96/8)*8), k = P.wf + TH; if(fpTex[k]) return fpTex[k];
-  const c = document.createElement('canvas'); c.width = 32; c.height = TH; const g = c.getContext('2d');
-  const px = (x,y,col,w=1,h=1) => { g.fillStyle = col; g.fillRect(x,y,w,h); };
-  px(0,0,P.wf,32,TH);
-  let s = 7; const rnd = () => (s = (s*16807) % 2147483647) / 2147483647;
-  for(let row = 0; row < TH/8; row++){ const y = row*8, off = row%2 ? 0 : 5;
-    px(0, y, P.wl, 32, 1); px(0, y+1, P.wh, 32, 1);
-    for(let x = off; x < 32; x += 10){ px(x, y, P.wl, 1, 8); px(x+1, y+1, P.wh, 1, 7); }
-    for(let i = 0; i < 6; i++) px(Math.floor(rnd()*31), y + 2 + Math.floor(rnd()*5), rnd() < .5 ? P.wl : P.wh, rnd() < .3 ? 2 : 1, 1); }
-  return fpTex[k] = c;
-}
-function fpFace(r){ return r.face === undefined ? 0 : r.face; }
-function fpCell(fl, k, dir){ const [x,y] = unkey(k), n = key(x+DIRS[dir][0], y+DIRS[dir][1]); return fl.rooms[n] ? n : null; }
-function fpOpen(fl, k, dir){ const n = fpCell(fl, k, dir); return n && linked(fl, k, n) ? n : null; }
-let fpLast = null;
-function drawFP(){
-  const cv = document.getElementById('fpv'); const r = R(); if(!cv || !r || !r.floor) return;
-  { const box = cv.parentElement, ratio = box && box.clientWidth ? box.clientHeight / box.clientWidth : .75;
-    const h = Math.round(Math.max(120, Math.min(300, FPW * ratio))); if(cv.height !== h) cv.height = h; FPH = h; FPCY = Math.round(h * .5); }
-  const fl = r.floor, g = cv.getContext('2d'), P = dPal(r), tex = fpBrick(P), face = fpFace(r), L = (face+3)%4, Rt = (face+1)%4;
-  g.imageSmoothingEnabled = false;
-  const hw = fpHw, hh = t => fpHw(t)*FPCY/96;
-  // ceiling and floor, banded by depth
-  g.fillStyle = '#050508'; g.fillRect(0, 0, FPW, FPH);
-  for(let d = 4; d >= 0; d--){
-    const yF0 = FPCY + hh(d+1), yF1 = FPCY + hh(d), yC0 = FPCY - hh(d), yC1 = FPCY - hh(d+1);
-    g.fillStyle = shade(P.f[0], fpFog(d+.5)); g.fillRect(0, yF0, FPW, yF1-yF0 + 1);
-    g.fillStyle = shade(P.wt, fpFog(d+.5)*.6); g.fillRect(0, yC0, FPW, yC1-yC0 + 1);
-    g.fillStyle = shade(P.m, fpFog(d+1)); g.fillRect(0, Math.round(yF0), FPW, 1);
-    for(let u = -3; u <= 3; u++){ g.beginPath(); g.moveTo(96 + u*hw(d+1)*.67, yF0); g.lineTo(96 + u*hw(d)*.67, yF1); g.strokeStyle = shade(P.m, fpFog(d+.5)); g.lineWidth = 1; g.stroke(); }
-  }
-  // walk forward through the rooms you can see
-  const cells = []; let k = fl.cur, end = 'fog';
-  for(let d = 0; d < 5 && k; d++){
-    const dark = d > 0 && !fl.visited[k]; cells.push({k, d, dark});
-    if(dark){ end = 'dark'; break; }
-    const nx = fpOpen(fl, k, face); if(!nx){ end = 'wall'; break; } k = nx;
-  }
-  const last = cells[cells.length-1];
-  // what lies past the last room: a wall, the dark of a room you haven't walked, or just distance
-  if(end === 'wall'){ const t = last.d + 1; fpWall(g, tex, 96 - hw(t), FPCY - hh(t), 96 + hw(t), FPCY + hh(t), fpFog(t));
-    const rm = fl.rooms[last.k]; if(last.d === 0 && rm.secret && !rm.searched && DIRS[face][0] === rm.secret.dx && DIRS[face][1] === rm.secret.dy) fpCrack(g, hw(1), hh(1)); }
-  else { const t = last.d + (end === 'dark' ? 0 : 1); const grd = g.createRadialGradient(96, FPCY, 0, 96, FPCY, hw(t)*1.2); grd.addColorStop(0, '#000'); grd.addColorStop(1, '#07070c'); g.fillStyle = grd; g.fillRect(96 - hw(t), FPCY - hh(t), hw(t)*2, hh(t)*2); }
-  // nearest last: for each room, the doorway at its far end, then its side walls and doorways, then what stands in it
-  for(let i = cells.length-1; i >= 0; i--){
-    const c = cells[i]; if(c.dark) continue;
-    const d = c.d, a = d, b = d+1;
-    if(i < cells.length-1 || end === 'fog') fpFrame(g, tex, b);
-    for(const [dir, sgn] of [[L, -1], [Rt, 1]]){
-      const side = fpOpen(fl, c.k, dir);
-      fpSide(g, tex, sgn, a, b, side ? (fl.visited[side] ? 1 : 2) : 0);
-    }
-    const rm = fl.rooms[c.k];
-    if(d > 0 && typeKnown(fl, c.k)){ const src = roomArt(rm), im = src && fpImg(src);
-      if(im){ const t = d + .5, sz = Math.round(hw(t)*1.25), x = Math.round(96 - sz/2), y = Math.round(FPCY + hh(t) - sz + sz*.06);
-        fpSprite(g, im, x, y, sz, fpFog(t), rm.done && rm.t !== 'start' && rm.t !== 'stairs'); } }
-  }
-  { const c = cells[cells.length-1]; if(c.dark && c.d > 0 && typeKnown(fl, c.k)){ const src = roomArt(fl.rooms[c.k]), im = src && fpImg(src);
-      if(im){ const t = c.d + .5, sz = Math.round(hw(t)*1.25); fpSprite(g, im, Math.round(96 - sz/2), Math.round(FPCY + hh(t) - sz + sz*.06), sz, .6, false); } } }
-  fpAutomap(g, fl, face);
-  // a short slide when you step or turn, so you feel the move
-  const now = {k: fl.cur, f: face};
-  if(fpLast && !window.__fast && cv.animate){
-    const [ox, oy] = unkey(fpLast.k), [nx, ny] = unkey(now.k), mv = [nx-ox, ny-oy];
-    let kf = null;
-    if(now.k === fpLast.k && now.f !== fpLast.f) kf = (now.f - fpLast.f + 4) % 4 === 1 ? 'translateX(18%)' : 'translateX(-18%)';
-    else if(now.k !== fpLast.k) kf = mv[0] === DIRS[face][0] && mv[1] === DIRS[face][1] ? 'scale(.82)' : 'scale(1.18)';
-    if(kf) cv.animate([{transform: kf, opacity: .55}, {transform: 'none', opacity: 1}], {duration: 150, easing: 'ease-out'});
-  }
-  fpLast = now;
-  const cmp = document.getElementById('fpcomp'); if(cmp) cmp.textContent = 'NESW'[face];
-}
-function shade(hex, f){ const n = parseInt(hex.slice(1), 16), m = 1 - f; return `rgb(${Math.round((n>>16&255)*m)},${Math.round((n>>8&255)*m)},${Math.round((n&255)*m)})`; }
-function fpWall(g, tex, x0, y0, x1, y1, fog){ g.drawImage(tex, Math.round(x0), Math.round(y0), Math.round(x1-x0), Math.round(y1-y0)); g.fillStyle = `rgba(4,4,8,${fog})`; g.fillRect(Math.round(x0), Math.round(y0), Math.round(x1-x0), Math.round(y1-y0)); }
-/* a side wall, drawn a column at a time so the bricks shrink into the distance. door: 0 none, 1 into a room
-   you've walked (you glimpse its far wall), 2 into one you haven't (black) */
-const FP_DOOR = [.28, .72], FP_DH = .5;
-function fpSide(g, tex, sgn, a, b, door){
-  const xa = 96 + sgn*fpHw(a), xb = 96 + sgn*fpHw(b), lo = Math.round(Math.min(xa, xb)), hi = Math.round(Math.max(xa, xb));
-  for(let x = lo; x < hi; x++){
-    const t = (x + .5 - xa) / (xb - xa), dep = a + t*(b-a), hh = fpHw(dep)*FPCY/96, y0 = Math.round(FPCY - hh), H = Math.round(hh*2);
-    const u = Math.min(31, Math.max(0, Math.floor(t*32)));
-    g.drawImage(tex, sgn < 0 ? u : 31-u, 0, 1, tex.height, x, y0, 1, H);
-    g.fillStyle = `rgba(4,4,8,${fpFog(dep)})`; g.fillRect(x, y0, 1, H);
-    if(door && t > FP_DOOR[0] && t < FP_DOOR[1]){
-      const top = Math.round(FPCY - hh*FP_DH);
-      g.fillStyle = door === 1 ? `rgba(6,6,10,${Math.min(.92, .62 + fpFog(dep))})` : '#040407'; g.fillRect(x, top, 1, y0 + H - top);
-      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(x, top, 1, 1);
-    } else if(door && (Math.abs(t - FP_DOOR[0]) < 1.2/(hi-lo) || Math.abs(t - FP_DOOR[1]) < 1.2/(hi-lo))){ g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(x, Math.round(FPCY - hh*FP_DH), 1, y0 + H - Math.round(FPCY - hh*FP_DH)); }
-  }
-}
-/* the doorway at the far end of a room: wall all round a door-shaped hole, through which you see the next room */
-function fpFrame(g, tex, t){
-  const hw = fpHw(t), hh = hw*FPCY/96, x0 = Math.round(96 - hw), y0 = Math.round(FPCY - hh), W = Math.round(hw*2), H = Math.round(hh*2);
-  const dx0 = Math.round(96 - hw*.56), dx1 = Math.round(96 + hw*.56), dy0 = Math.round(FPCY - hh*FP_DH);
-  g.save(); g.beginPath(); g.rect(x0, y0, W, H); g.rect(dx1, dy0, dx0 - dx1, y0 + H - dy0); g.clip('evenodd');
-  fpWall(g, tex, x0, y0, x0 + W, y0 + H, fpFog(t)); g.restore();
-  g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(dx0 - 1, dy0 - 1, dx1 - dx0 + 2, 1); g.fillRect(dx0 - 1, dy0, 1, y0 + H - dy0); g.fillRect(dx1, dy0, 1, y0 + H - dy0);
-}
-const fpShadeCv = document.createElement('canvas');
-function fpSprite(g, im, x, y, sz, fog, dim){
-  const c = fpShadeCv; c.width = sz; c.height = sz; const h = c.getContext('2d'); h.imageSmoothingEnabled = false;
-  h.clearRect(0, 0, sz, sz); h.drawImage(im, 0, 0, sz, sz);
-  const f = Math.min(.9, fog + (dim ? .45 : 0)); if(f > 0){ h.globalCompositeOperation = 'source-atop'; h.fillStyle = `rgba(4,4,8,${f})`; h.fillRect(0, 0, sz, sz); h.globalCompositeOperation = 'source-over'; }
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + sz/2, y + sz*.97, sz*.32, sz*.06, 0, 0, 7); g.fill();
-  g.drawImage(c, x, y);
-}
-/* the hairline crack of a hidden passage, on the wall right in front of you */
-function fpCrack(g, hw, hh){ g.fillStyle = 'rgba(0,0,0,.85)'; const x = 96 + Math.round(hw*.2), y = FPCY - Math.round(hh*.3);
-  [[0,0],[1,1],[1,2],[2,3],[2,4],[1,5],[2,6],[3,7],[3,8],[2,9],[3,10],[4,11],[0,4],[-1,5],[-2,6]].forEach(([dx,dy]) => g.fillRect(x+dx, y+dy*2, 1, 2)); }
-/* the automap: the rooms you've walked near you, and an arrow for you */
-function fpAutomap(g, fl, face){
-  const [cx, cy] = unkey(fl.cur), C = 7, N = 3, X0 = FPW - (2*N+1)*C - 4, Y0 = 4;
-  g.fillStyle = 'rgba(5,5,8,.72)'; g.fillRect(X0 - 2, Y0 - 2, (2*N+1)*C + 3, (2*N+1)*C + 3);
-  for(let dy = -N; dy <= N; dy++) for(let dx = -N; dx <= N; dx++){
-    const k = key(cx+dx, cy+dy), rm = fl.rooms[k]; if(!rm || !shown(fl, k)) continue;
-    const x = X0 + (dx+N)*C, y = Y0 + (dy+N)*C, seen = fl.visited[k];
-    g.fillStyle = seen ? '#8a8270' : '#3a3746'; g.fillRect(x, y, C-1, C-1);
-    if(seen){ for(const [i, [ex, ey]] of DIRS.entries()){ const n = key(cx+dx+ex, cy+dy+ey); if(fl.rooms[n] && linked(fl, k, n) && ex+ey > 0){ g.fillRect(x + (ex ? C-1 : 2), y + (ey ? C-1 : 2), ex ? 1 : 1, 1); } } }
-    if(typeKnown(fl, k) && rm.t === 'stairs'){ g.fillStyle = '#f2c444'; g.fillRect(x+1, y+1, C-3, C-3); }
-    else if(typeKnown(fl, k) && pending(rm)){ g.fillStyle = '#d8383a'; g.fillRect(x+2, y+2, 1, 1); }
-  }
-  const x = X0 + N*C + 2, y = Y0 + N*C + 2; g.fillStyle = '#ff9a3c';
-  const A = [[[0,-2],[-1,0],[0,0],[1,0],[0,1],[0,2]], [[2,0],[0,-1],[0,0],[0,1],[-1,0],[-2,0]], [[0,2],[-1,0],[0,0],[1,0],[0,-1],[0,-2]], [[-2,0],[0,-1],[0,0],[0,1],[1,0],[2,0]]][face];
-  for(const [ax, ay] of A) g.fillRect(x + ax*.5 - .5 + .5, y + ay*.5, 1, 1);
-}
-function fpHtml(){
-  const r = R(), fl = r.floor, cur = fl.rooms[fl.cur], locked = pending(cur);
-  if(!fl.seed) fl.seed = 1 + Math.floor(Math.random()*1e6);
-  if(r.faceSeed !== fl.seed){ r.faceSeed = fl.seed; const d = [0,1,2,3].find(i => fpOpen(fl, fl.cur, i)); if(d !== undefined) r.face = d; }
-  const face = fpFace(r);
-  const can = dir => { const n = fpOpen(fl, fl.cur, dir); return n && (!locked || n === fl.prev); };
-  const sec = cur.secret && !cur.searched && fl.visited[fl.cur] && DIRS[face][0] === cur.secret.dx && DIRS[face][1] === cur.secret.dy && !fpOpen(fl, fl.cur, face);
-  return `<div class="fpwrap"><canvas id="fpv" width="${FPW}" height="${FPH}" data-act="fpTap"></canvas><i class="fptorch"></i><span class="fpcomp" id="fpcomp">${'NESW'[face]}</span></div>
-    <div class="fpctl">
-      <button class="btn fpb" data-act="fpTurn" data-arg="-1" aria-label="Turn left">${FP_ICO.l}</button>
-      <button class="btn fpb ${can(face) ? 'primary' : ''}" data-act="fpStep" data-arg="0" ${can(face) ? '' : 'disabled'} aria-label="Step forward">${FP_ICO.f}</button>
-      <button class="btn fpb" data-act="fpTurn" data-arg="1" aria-label="Turn right">${FP_ICO.r}</button>
-      <button class="btn fpb" data-act="fpStep" data-arg="2" ${can((face+2)%4) ? '' : 'disabled'} aria-label="Step back">${FP_ICO.b}</button>
-      <button class="btn fpb fpmap" data-act="fpMap" aria-label="Map">${FP_ICO.m}<span>Map</span></button>
-    </div>${sec ? '' : ''}`;
-}
-const FP_ICO = {
-  l:'<svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor"><path d="M6 2 1 6l5 4V7h4a3 3 0 0 1 3 3v4h2v-4a5 5 0 0 0-5-5H6z"/></svg>',
-  r:'<svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor"><path d="m10 2 5 4-5 4V7H6a3 3 0 0 0-3 3v4H1v-4a5 5 0 0 1 5-5h4z"/></svg>',
-  f:'<svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor"><path d="M8 1 2 8h4v7h4V8h4z"/></svg>',
-  b:'<svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor"><path d="M8 15 2 8h4V1h4v7h4z"/></svg>',
-  m:'<svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor"><path d="M1 3l4-2 6 2 4-2v12l-4 2-6-2-4 2zm4 0v10l6 2V5z"/></svg>'
-};
-function fpTurn(n){ const r = R(); if(!r || r.phase !== 'explore' || moving) return; r.face = (fpFace(r) + 4 + (+n)) % 4; save(); updateExplore(); }
-function fpStep(n){
-  const r = R(); if(!r || r.phase !== 'explore' || moving) return; const fl = r.floor, face = fpFace(r), dir = (face + (+n)) % 4;
-  const k = fpOpen(fl, fl.cur, dir); if(!k){ if(+n === 0) toast(fl.rooms[fl.cur].secret && !fl.rooms[fl.cur].searched ? 'Solid stone. Or is it?' : 'A wall.'); return; }
-  goRoom(k, +n === 2);
-}
-function fpTap(e){
-  if(Date.now() - fpSwiped < 400) return;
-  const r = R(); if(!r || r.phase !== 'explore') return; const fl = r.floor, cur = fl.rooms[fl.cur], face = fpFace(r);
-  if(cur.secret && !cur.searched && DIRS[face][0] === cur.secret.dx && DIRS[face][1] === cur.secret.dy && !fpOpen(fl, fl.cur, face)) return ACT.crack(fl.cur);
-  fpStep(0);
-}
-function fpMapSheet(){ openSheet(`<div class="grab"></div><h3 class="sheet-title">Floor ${R().depth} map</h3><div class="roommap fpmapbox" id="roommap">${mapHtml()}</div><p class="sub">Tap a room to walk there through rooms you’ve made safe. <button class="linkbtn" data-act="mapView">Use the map instead of the first-person view</button></p><div class="sheet-actions"><button class="btn" data-act="closeSheet">Close</button></div>`, 'map'); requestAnimationFrame(() => centerMap(false)); }
-
 /* ---------- the room you're in ---------- */
 function roomPanel(){
   const r = R(), fl = r.floor, rm = fl.rooms[fl.cur];
   let title = ROOM[rm.t].name, text = '', art = roomArt(rm), acts = '';
   if(r.msg){ text = r.msg; }
   switch(rm.t){
-    case 'start': text = text || (r.depth===1 ? 'The way back to Emberhold. The dark goes on ahead of you.' : 'The stairs you came down. The dark goes on ahead of you.');
+    case 'start': text = text || (r.depth===1 ? 'The way back to Emberhold. Tap a connected room on the map to move.' : 'The stairs you came down. Tap a connected room on the map to move.');
       acts = r.depth===1 ? `<button class="btn span2" data-act="toTown">Back to town</button>` : ''; break;
     case 'empty': text = text || rm.flavor; break;
     case 'mon':
@@ -5492,7 +5307,7 @@ function roomPanel(){
       else { text = text || `Your quest needs ${MATS[rm.mat].name}. Searching here could turn up several, if nothing wakes up.`; acts = `<button class="btn primary span2" data-act="harvest">Search it</button>`; }
       break;
   }
-  if(!acts) acts = `<div class="idle">${S.mapView ? 'Tap a connected room to move' : 'Walk on with the arrows, or swipe the view'}</div>`;
+  if(!acts) acts = `<div class="idle">Tap a connected room to move</div>`;
   const rar = rm.t==='mon' && !rm.done ? 'r-'+rm.m.rarity : '';
   const chips = statusChips(r.pb, true), note = r.walkNote;
   return `${chips || note ? `<div class="walkfx">${chips ? `<div class="chips">${chips}</div>` : ''}${note ? `<p class="sub">${note}</p>` : ''}</div>` : ''}<div class="rpanel ${rar}">
@@ -5503,7 +5318,7 @@ function roomPanel(){
 }
 function exploreView(){
   return `<div class="dun explore">${floorBar()}
-    ${S.mapView ? `<div class="roommap" id="roommap">${mapHtml()}</div><div class="fpctl"><button class="btn fpb" data-act="fpView">${FP_ICO.f}<span>First-person view</span></button></div>` : `<div id="fpbox" class="fpbox">${fpHtml()}</div>`}
+    <div class="roommap" id="roommap">${mapHtml()}</div>
     <div class="actions xactions" id="xpanel">${roomPanel()}</div>
     ${runFooter()}
   </div>`;
@@ -5511,7 +5326,6 @@ function exploreView(){
 function updateExplore(smooth){
   const m = $('#roommap'), p = $('#xpanel');
   if(m){ const sl = m.scrollLeft, st = m.scrollTop; m.innerHTML = mapHtml(); m.scrollLeft = sl; m.scrollTop = st; requestAnimationFrame(walkHero); }
-  { const f = $('#fpbox'); if(f){ f.innerHTML = fpHtml(); drawFP(); } }
   if(p) p.innerHTML = roomPanel();
   { const qi = $('#qicon'); if(qi) qi.outerHTML = questIcon(); }
   centerMap(smooth);
@@ -5535,7 +5349,7 @@ function walkRound(){
   if(notes.length) r.walkNote = notes.join('. ') + '.';
   updateHud();
 }
-async function goRoom(k, keepFace){
+async function goRoom(k){
   const r = R(); if(moving || !r || r.phase!=='explore') return;
   const fl = r.floor; if(!fl.rooms[k] || k === fl.cur || !shown(fl,k)) return;
   const cur = fl.rooms[fl.cur];
@@ -5548,7 +5362,6 @@ async function goRoom(k, keepFace){
   r.walkNote = null;
   for(const step of path){
     if(!fl.visited[step]){ stats().rooms++; runTrack().rooms++; }
-    { const [ax, ay] = unkey(fl.cur), [bx, by] = unkey(step), d = DIRS.findIndex(([x, y]) => x === bx-ax && y === by-ay); if(d >= 0 && !keepFace) r.face = d; }
     fl.prev = fl.cur; fl.cur = step; fl.visited[step] = 1;
     walkRound();
     updateExplore(true);
@@ -6303,9 +6116,7 @@ const ACT = {
     if(wayUnset(r) && !(r.wayOk||{})[r.depth]) return openSheet(waystoneWarn(r), 'waywarn');
     goDeeper(); },
   descendAnyway: () => { const r = R(); r.wayOk = r.wayOk || {}; r.wayOk[r.depth] = 1; goDeeper(); },
-  goRoom: a => { if(document.querySelector('.fpmapbox')) closeSheet(); goRoom(a); },
-  fpTurn: a => fpTurn(a), fpStep: a => fpStep(a), fpTap: () => fpTap(), fpMap: () => fpMapSheet(),
-  fpView: () => { S.mapView = false; save(); render(); }, mapView: () => { S.mapView = true; closeSheet(); save(); render(); },
+  goRoom: a => goRoom(a),
   fightRoom: () => { const r = R(); if(r && r.floor.rooms[r.floor.cur].t==='mon') startEncounter(r.floor.cur); },
   retreat: () => retreat(),
   disarm: () => disarm(),
@@ -6481,18 +6292,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if(e.key==='Escape' && sheetOpen()) closeSheet();
   if((e.key==='Enter'||e.key===' ') && e.target.matches('[role="button"][data-act]')){ e.preventDefault(); e.target.click(); }
-  if(!sheetOpen() && document.getElementById('fpv') && !e.target.matches('input,textarea')){
-    const a = {ArrowLeft:['t',-1], a:['t',-1], ArrowRight:['t',1], d:['t',1], ArrowUp:['s',0], w:['s',0], ArrowDown:['s',2], s:['s',2], m:['m']}[e.key];
-    if(a){ e.preventDefault(); if(a[0]==='t') fpTurn(a[1]); else if(a[0]==='s') fpStep(a[1]); else fpMapSheet(); }
-  }
 });
-/* swipe the first-person view: left and right turn, up steps forward, down steps back */
-{ let sw = null;
-  document.addEventListener('touchstart', e => { sw = e.target.id === 'fpv' ? [e.touches[0].clientX, e.touches[0].clientY] : null; }, {passive:true});
-  document.addEventListener('touchend', e => { if(!sw) return; const t = e.changedTouches[0], dx = t.clientX - sw[0], dy = t.clientY - sw[1]; sw = null;
-    if(Math.max(Math.abs(dx), Math.abs(dy)) < 30) return; fpSwiped = Date.now();
-    if(Math.abs(dx) > Math.abs(dy)) fpTurn(dx < 0 ? 1 : -1); else fpStep(dy < 0 ? 0 : 2); }, {passive:true}); }
-let fpSwiped = 0;
 
 /* ============ music ============
    Generated live with Web Audio, no sound files. The mood follows the game on its own:
