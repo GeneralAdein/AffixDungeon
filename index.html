@@ -786,6 +786,35 @@ svg[shape-rendering]{display:block}
 .slot.worn{box-shadow:inset 0 -4px 0 #d08a3a}.slot.broken{box-shadow:inset 0 -4px 0 #d0453a}
 .bankbox{display:flex;gap:8px}.bankbal{flex:1;border:2px solid var(--line);padding:6px 8px;display:flex;flex-direction:column}.bankbal b{font-size:24px}
 .bankrow{display:flex;gap:6px;margin-top:6px}.bankrow input{flex:1;min-width:0;font:inherit;font-size:20px;padding:2px 8px;border:2px solid var(--frame);background:var(--panel2);color:var(--ink)}.bankrow .btn{flex:1}
+.pzboard{margin:10px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pzrunes{display:grid;grid-template-columns:repeat(3,64px);gap:8px}
+.pzrune{height:64px;border:2px solid #5a5466;background:#26232e;color:#8a8494;display:grid;place-items:center;transition:background .12s,color .12s,box-shadow .12s}
+.pzrune.lit{background:#3a2a18;color:#ffd27a;border-color:#f2a03a;box-shadow:0 0 14px rgba(242,160,58,.7)}
+.pzrunes.busy .pzrune{pointer-events:none}
+.pzline{display:flex;gap:6px;justify-content:center;margin:0}.pzdot{width:10px;height:10px;border:2px solid var(--line)}.pzdot.on{background:#f2a03a;border-color:#f2a03a}
+.pzlevers{display:flex;gap:8px;justify-content:center;padding:8px 10px;background:#26232e;border:2px solid #5a5466}
+.pzlever{width:36px;height:92px;position:relative;border:0;background:transparent;padding:0}
+.pzlever::before{content:"";position:absolute;left:8px;right:8px;top:40px;height:14px;background:#4a4552;border:2px solid #17161c}
+.pzlever i{position:absolute;left:15px;width:6px;height:42px;background:#8a8494;border:2px solid #17161c;transition:top .15s}
+.pzlever i::after{content:"";position:absolute;left:-7px;width:16px;height:12px;background:#c9a24a;border:2px solid #17161c}
+.pzlever.up i{top:4px}.pzlever.up i::after{top:-10px}
+.pzlever.down i{top:46px}.pzlever.down i::after{bottom:-10px;background:#6a5a3a}
+.pzlever.hint{outline:2px dashed #f2c444;outline-offset:2px}
+.pztum,.pzsyms{display:flex;gap:8px;justify-content:center}
+.pzslot{width:56px;height:56px;border:2px solid #5a5466;background:#26232e;display:grid;place-items:center;color:var(--ink)}
+.pzslot.sel{border-color:#f2a03a;box-shadow:inset 0 0 0 2px #f2a03a}.pzslot.known{border-color:#7ad8e8}
+.pzslot svg,.pzsym svg,.pzguess svg{image-rendering:pixelated}
+.pzsym{width:46px;height:46px;border:2px solid var(--frame);background:var(--panel2);display:grid;place-items:center;color:var(--ink)}
+.pzlog{width:100%;display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:auto}
+.pzguess{display:flex;justify-content:space-between;align-items:center;border:2px solid var(--line);padding:2px 8px}.pzguess span{display:flex;gap:4px}.pzguess span svg{width:22px;height:22px}.pzguess b{font-size:20px;letter-spacing:2px;color:#c9a24a}
+.pzscale{font-size:22px;margin:0}
+.pzweights{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.pzw{width:56px;height:52px;border:2px solid #17161c;background:#5a5662;color:#e8dcb8;clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);display:grid;place-items:end center;padding-bottom:6px;font-family:'Pixelify Sans','VT323',monospace;font-size:20px;font-weight:700}
+.pzw.on{background:#c9a24a;color:#17161c;transform:translateY(4px)}.pzw.known{box-shadow:inset 0 -4px 0 #7ad8e8}
+.pzriddle{font-size:20px;line-height:1.3;text-align:center;margin:0;padding:6px 8px;border-left:4px solid #c9a24a}
+.pzopts{display:flex;flex-direction:column;gap:6px;width:100%}.pzopts .btn.out{opacity:.4;text-decoration:line-through}
+.pzmsg{color:#d08a3a;text-align:center;margin:4px 0}
+.pzstat{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:18px;color:var(--muted);margin:4px 0}
 .gatewarn{border:2px solid #d08a3a;padding:6px 8px;margin:8px 0;font-size:18px}
 .ftag{flex:none;align-self:center;margin-right:6px;font-size:15px;color:var(--muted);white-space:nowrap}
 .ftag.hot{color:var(--bad)}
@@ -5222,7 +5251,7 @@ function roomPanel(){
       break;
     case 'trap':
       if(rm.done){ title = 'Sprung Trap'; text = text || 'The trap has been dealt with.'; }
-      else { if(rm.deadly) title = 'Deadly Trap'; text = text || (rm.deadly ? `Blades, spikes and poison darts line every wall. Disarm chance ${Math.round(trapChance(rm)*100)}%. It pays well if you manage it.` : `Pressure plates cover the floor. Disarm chance ${Math.round(disarmChance()*100)}%, better with Dexterity and Luck.`); acts = `<button class="btn primary" data-act="disarm">Disarm</button><button class="btn" data-act="dash">Dash through</button>`; }
+      else { if(rm.deadly) title = 'Deadly Trap'; text = text || trapPanelText(rm); acts = `<button class="btn primary" data-act="pzOpen">Solve the puzzle</button><button class="btn" data-act="dash">Dash through</button>`; }
       break;
     case 'stairs': text = text || 'Stairs lead down into the dark.'; acts = `<button class="btn primary" data-act="descend">Go down</button><button class="btn" data-act="toTown">Back to town</button>`; break;
     case 'shrine': text = text || (rm.used ? 'The shrine has gone dark.' : 'A glowing shrine hums softly.'); if(!rm.used) acts = `<button class="btn primary span2" data-act="pray">Pray at the shrine</button>`; break;
@@ -5407,6 +5436,173 @@ function searchSecret(){
   r.msg = 'The crack gives under your hand and a section of wall grinds inward. A hidden passage!';
   toast('You found a secret passage!'); save(); updateExplore();
 }
+/* ---------- trap puzzles ----------
+   Every trap room is a mechanism you can try to beat by wits instead of luck: a rune door, a lever wall,
+   a crest lock, a balance plate or a riddle carved in the wall. Easy on the first ten floors, harder below,
+   and a step harder for deadly traps and in the Abyss. Dexterity and Rogues earn extra tries, Luck earns hints.
+   Solve it and the trap's maker pays you; fail and it goes off. Or skip it all and dash through. */
+const PZ_KINDS = ['seq','lev','tum','scl','rid'];
+const PZ_TIER = ['Easy','Tricky','Hard','Fiendish'];
+function pzTier(rm){ const d = R().depth; let t = d <= 10 ? 0 : d <= 20 ? 1 : d <= 35 ? 2 : 3; if(rm.deadly) t++; if(R().abyss) t++; return Math.min(3, t); }
+function pzExtraTries(){ const hs = heroStats(); return (hs.dex >= 20 ? 1 : 0) + (hs.dex >= 40 ? 1 : 0) + (S.hero.cls === 'rogue' ? 1 : 0); }
+function pzHints(){ const hs = heroStats(); return (hs.lck >= 12 ? 1 : 0) + (hs.lck >= 30 ? 1 : 0); }
+const RUNES = ['M3 1v14M3 5l7-3M3 9l7-3', 'M2 15V1l8 4v10', 'M3 1v14M3 4l6 4-6 4', 'M3 1v14M3 3l6 3M3 7l6 3', 'M3 1v14M3 1l6 3-6 3 6 8', 'M9 1 3 8l6 7'];
+const runeSvg = i => `<svg viewBox="0 0 12 16" width="30" height="40"><path d="${RUNES[i]}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>`;
+const CRESTS = ['sword','shield','helmet','ring','amulet','staff'];
+const CREST_NAME = {sword:'Sword', shield:'Shield', helmet:'Helm', ring:'Ring', amulet:'Amulet', staff:'Staff'};
+/* traditional riddles, by how hard they are */
+const RIDDLES = [
+  [ ['Tall when I’m young, short when I’m old. I give you light, and then I’m gone.', 'A candle', ['A tree','A torch','A man']],
+    ['I have a head and a tail, but no body.', 'A coin', ['A snake','A comet','An arrow']],
+    ['I have one eye, but I cannot see.', 'A needle', ['A storm','A cyclops','A keyhole']],
+    ['I have a tongue but never speak, and a ring but no finger.', 'A bell', ['A boot','A dragon','A crown']],
+    ['I have teeth, but I never bite.', 'A comb', ['A skull','A saw','A key']],
+    ['I have a bed but never sleep, and a mouth but never eat.', 'A river', ['A grave','A cave','An inn']],
+    ['Feed me and I grow. Give me a drink and I die.', 'Fire', ['A horse','A garden','A beggar']],
+    ['I come down and never go up.', 'Rain', ['A stair','A sword','The sun']],
+    ['I have towns but no houses, forests but no trees, and rivers with no water.', 'A map', ['A dream','A painting','A ruin']],
+    ['Thirty white horses on a red hill. First they champ, then they stamp, then they stand still.', 'Teeth', ['Knights','Snowflakes','Gravestones']] ],
+  [ ['The more of these you take, the more you leave behind.', 'Footsteps', ['Coins','Breaths','Years']],
+    ['I speak without a mouth and answer without being asked.', 'An echo', ['A ghost','A parrot','A letter']],
+    ['The more of me there is, the less you see.', 'Darkness', ['Fog','Gold','Smoke']],
+    ['I fill a hall but take up no room at all.', 'Light', ['Music','Air','A crowd']],
+    ['It is yours, and yet others use it far more than you do.', 'Your name', ['Your sword','Your horse','Your purse']],
+    ['Light as a feather, yet the strongest knight can’t hold me for long.', 'Your breath', ['A promise','A bird','A shadow']],
+    ['What walks on four legs at dawn, on two at noon, and on three at dusk?', 'A man', ['A wolf','A dragon','A shadow']],
+    ['The one who makes it sells it. The one who buys it never uses it. The one who uses it never sees it.', 'A coffin', ['A crown','A shroud','A will']] ],
+  [ ['The poor have it, the rich want it, and if you eat it you die.', 'Nothing', ['Gold','Poison','Bread']],
+    ['Say my name and I am broken.', 'Silence', ['A vow','A spell','A secret']],
+    ['What can you catch, but never throw?', 'A cold', ['A thief','A glance','The wind']],
+    ['I am always in front of you, but you can never see me.', 'The future', ['Your nose','The dark','The horizon']],
+    ['The more I dry, the wetter I get.', 'A towel', ['A sponge','The sea','A tear']],
+    ['I have keys but open no locks, and I sing without a voice.', 'A harpsichord', ['A jailer','A bird','A bell']] ]
+];
+function pzMake(rm){
+  const tier = pzTier(rm), kind = pick(PZ_KINDS), x = pzExtraTries();
+  const pz = {kind, tier, hints: pzHints(), msg: ''};
+  if(kind === 'seq'){ const n = [3,4,6,7][tier]; pz.seq = Array.from({length: n}, () => Math.floor(Math.random()*6)); pz.input = []; pz.tries = [3,3,2,2][tier] + x; }
+  if(kind === 'lev'){ const n = [4,5,6,7][tier], k = [2,3,4,5][tier]; pz.up = Array(n).fill(true); pz.need = Array(n).fill(false);
+    while(pz.up.every(Boolean)){ for(let i = 0; i < k; i++){ const j = Math.floor(Math.random()*n); pz.need[j] = !pz.need[j]; for(const q of [j-1, j, j+1]) if(q >= 0 && q < n) pz.up[q] = !pz.up[q]; } }
+    pz.tries = pz.need.filter(Boolean).length + [5,4,3,2][tier] + x; }
+  if(kind === 'tum'){ const slots = [3,3,4,4][tier], syms = [4,5,5,6][tier]; pz.syms = shuffle(CRESTS.slice()).slice(0, syms); pz.code = Array.from({length: slots}, () => Math.floor(Math.random()*syms)); pz.cur = Array(slots).fill(null); pz.sel = 0; pz.guesses = []; pz.tries = [7,6,7,6][tier] + x; pz.known = []; }
+  if(kind === 'scl'){ const n = [3,4,5,6][tier], hi = [6,9,12,15][tier]; pz.w = Array.from({length: n}, () => 1 + Math.floor(Math.random()*hi));
+    const m = Math.max(2, Math.ceil(n/2)); pz.sol = shuffle([...Array(n).keys()]).slice(0, m); pz.target = pz.sol.reduce((a,i) => a + pz.w[i], 0); pz.on = Array(n).fill(false); pz.known = []; pz.tries = [3,3,2,2][tier] + x; }
+  if(kind === 'rid'){ const pool = RIDDLES[Math.min(2, tier)], R0 = pick(pool), opts = shuffle([R0[1], ...R0[2].slice(0, tier >= 1 ? 3 : 2)]); pz.q = R0[0]; pz.ans = R0[1]; pz.opts = opts; pz.out = []; pz.tries = [2,1,1,1][tier] + Math.min(1, x); }
+  return pz;
+}
+const PZ_TITLE = {seq:'The Rune Door', lev:'The Lever Wall', tum:'The Crest Lock', scl:'The Balance Plate', rid:'The Riddle in the Wall'};
+function pzIntro(pz){
+  return {seq:'A stone door bars the way, cut with six runes. Watch the order they glow in, then touch them in that order. Get it wrong too often and the trap goes off.',
+    lev:'A row of iron levers juts from the wall. Pulling one flips its neighbours too. A brass plate reads: “All raised, and the way is safe.”',
+    tum:`A lock set in the floor plate, its tumblers carved with crests. Set them and try the lock: each <b>click</b> is a crest in the right place, each <b>scrape</b> a right crest in the wrong place.`,
+    scl:`A stone plate in the floor, and a rack of iron weights beside it. Words are cut in the wall: “Bear exactly <b>${pz.target}</b> stone.”`,
+    rid:'A face is carved into the wall. As you step closer, its stone mouth moves.'}[pz.kind];
+}
+function trapPanelText(rm){
+  const pz = rm.pz || (rm.pz = pzMake(rm));
+  return `${rm.deadly ? 'Blades and spikes line every wall, waiting. ' : 'Darts wait in holes along the walls. '}${PZ_TITLE[pz.kind]} holds them back. <span class="sub">${PZ_TIER[pz.tier]} puzzle.</span>`;
+}
+function puzzleSheet(){
+  const r = R(), rm = r.floor.rooms[r.floor.cur], pz = rm.pz;
+  let board = '';
+  if(pz.kind === 'seq'){
+    board = `<div class="pzrunes ${pz.play ? 'busy' : ''}">${[0,1,2,3,4,5].map(i => `<button class="pzrune" data-act="pz" data-arg="seq|${i}" id="rune${i}">${runeSvg(i)}</button>`).join('')}</div>
+      <p class="pzline">${pz.seq.map((_, i) => `<i class="pzdot ${i < pz.input.length ? 'on' : ''}"></i>`).join('')}</p>
+      <button class="btn" data-act="pz" data-arg="watch">Watch the runes ${pz.watched ? 'again' : ''}</button>`;
+  }
+  if(pz.kind === 'lev'){
+    board = `<div class="pzlevers">${pz.up.map((u, i) => `<button class="pzlever ${u ? 'up' : 'down'} ${pz.hl === i ? 'hint' : ''}" data-act="pz" data-arg="lev|${i}" aria-label="Lever ${i+1}, ${u ? 'raised' : 'lowered'}"><i></i></button>`).join('')}</div>`;
+  }
+  if(pz.kind === 'tum'){
+    board = `<div class="pztum">${pz.cur.map((c, i) => `<button class="pzslot ${pz.sel === i ? 'sel' : ''} ${pz.known.includes(i) ? 'known' : ''}" data-act="pz" data-arg="tum|${i}">${c === null ? '' : ICON[pz.syms[c]]}</button>`).join('')}</div>
+      <div class="pzsyms">${pz.syms.map((s, k) => `<button class="pzsym" data-act="pz" data-arg="sym|${k}" aria-label="${CREST_NAME[s]}">${ICON[s]}</button>`).join('')}</div>
+      <button class="btn primary" data-act="pz" data-arg="try" ${pz.cur.includes(null) ? 'disabled' : ''}>Turn the key</button>
+      ${pz.guesses.length ? `<div class="pzlog">${pz.guesses.slice().reverse().map(g => `<div class="pzguess"><span>${g.g.map(k => ICON[pz.syms[k]]).join('')}</span><b>${'●'.repeat(g.p)}${'○'.repeat(g.s)}${g.p + g.s ? '' : '—'}</b></div>`).join('')}</div><p class="sub">● click: right crest, right place. ○ scrape: right crest, wrong place.</p>` : ''}`;
+  }
+  if(pz.kind === 'scl'){
+    const sum = pz.w.reduce((a, w, i) => a + (pz.on[i] ? w : 0), 0);
+    board = `<p class="pzscale">On the plate: <b>${sum}</b> of <b>${pz.target}</b> stone</p>
+      <div class="pzweights">${pz.w.map((w, i) => `<button class="pzw ${pz.on[i] ? 'on' : ''} ${pz.known.includes(i) ? 'known' : ''}" data-act="pz" data-arg="w|${i}"><span>${w}</span></button>`).join('')}</div>
+      <button class="btn primary" data-act="pz" data-arg="lower" ${sum ? '' : 'disabled'}>Step onto the plate</button>`;
+  }
+  if(pz.kind === 'rid'){
+    board = `<p class="pzriddle">“${pz.q}”</p><div class="pzopts">${pz.opts.map((o, i) => `<button class="btn ${pz.out.includes(i) ? 'out' : ''}" data-act="pz" data-arg="ans|${i}" ${pz.out.includes(i) ? 'disabled' : ''}>${o}</button>`).join('')}</div>`;
+  }
+  const triesLabel = pz.kind === 'lev' ? `${pz.tries} pull${pz.tries === 1 ? '' : 's'} before it jams` : pz.kind === 'tum' ? `${pz.tries} turn${pz.tries === 1 ? '' : 's'} of the key left` : `${pz.tries} mistake${pz.tries === 1 ? '' : 's'} allowed`;
+  return `<div class="grab"></div><h3 class="sheet-title">${PZ_TITLE[pz.kind]} <small class="sub">${PZ_TIER[pz.tier]}${rm.deadly ? ', deadly' : ''}</small></h3>
+    <p class="sub">${pzIntro(pz)}</p>
+    <div class="pzboard">${board}</div>
+    ${pz.msg ? `<p class="pzmsg">${pz.msg}</p>` : ''}
+    <p class="pzstat"><span>${pz.kind === 'seq' || pz.kind === 'scl' || pz.kind === 'rid' ? (pz.tries - 1 > 0 ? `${pz.tries - 1} mistake${pz.tries - 1 === 1 ? '' : 's'} left before it goes off` : 'No mistakes allowed: one wrong move sets it off') : triesLabel}</span>${pz.hints ? `<button class="linkbtn" data-act="pz" data-arg="hint">Use a hint (${pz.hints}, from Luck)</button>` : ''}</p>
+    <div class="sheet-actions"><button class="btn" data-act="closeSheet">Step back and think</button></div>`;
+}
+const pzShow = () => openSheet(puzzleSheet(), 'puzzle');
+function pzOpen(){ const r = R(), rm = r.floor.rooms[r.floor.cur]; if(rm.t !== 'trap' || rm.done) return; rm.pz = rm.pz || pzMake(rm); pzShow(); if(rm.pz.kind === 'seq' && !rm.pz.watched) setTimeout(() => pzAct('watch'), window.__fast ? 0 : 400); }
+function pzWin(){
+  const r = R(), rm = r.floor.rooms[r.floor.cur], pz = rm.pz; rm.done = true;
+  const g = Math.round(rand(4,9)*r.depth*(rm.deadly ? 6 : 1)*(1 + .3*pz.tier)); S.hero.gold += g;
+  r.msg = `${{seq:'The last rune flares and the door grinds aside.', lev:'The last lever locks upright with a heavy clunk.', tum:'Every tumbler clicks home and the lock falls open.', scl:'The plate settles with a sigh of old stone.', rid:'“Yes,” the stone face sighs, and closes its eyes.'}[pz.kind]} The trap is dead, and its maker left ${g} gold in the works.`;
+  closeSheet(); toast(`Solved! +${g} gold`); save(); updateHud(); updateExplore();
+}
+function pzLose(){
+  const r = R(), rm = r.floor.rooms[r.floor.cur], hs = heroStats(); rm.done = true;
+  const d = Math.max(1, Math.round(hs.maxhp*(rm.deadly ? .38 : .18))); S.hero.hp = Math.max(1, S.hero.hp - d); ouch();
+  r.msg = rm.deadly ? `Something gives a final click. Blades, spikes and darts all at once: you take ${d} damage and barely crawl free.` : `A click, then a hiss. Darts fly from the walls and hit you for ${d}. At least the mechanism is spent now.`;
+  closeSheet(); save(); updateHud(); updateExplore();
+}
+const pzMiss = (pz, msg) => { pz.tries--; pz.msg = msg; if(pz.tries <= 0) return pzLose(), true; return false; };
+async function pzAct(a){
+  const r = R(); if(!r || r.phase !== 'explore') return; const rm = r.floor.rooms[r.floor.cur], pz = rm && rm.pz; if(!pz || rm.done) return;
+  const [cmd, v] = String(a).split('|'), i = +v;
+  if(pz.kind === 'seq'){
+    if(cmd === 'watch'){ if(pz.play) return; pz.play = true; pz.watched = true; pz.input = []; pz.msg = ''; pzShow();
+      for(const k of pz.seq){ await sleep(window.__fast ? 0 : 280); const el = document.getElementById('rune'+k); if(el) el.classList.add('lit'); await sleep(window.__fast ? 0 : 520); if(el) el.classList.remove('lit'); }
+      pz.play = false; pzShow(); return; }
+    if(cmd === 'seq' && !pz.play){
+      if(!pz.watched) return pzAct('watch');
+      if(pz.seq[pz.input.length] === i){ pz.input.push(i); pz.msg = ''; if(pz.input.length === pz.seq.length) return pzWin(); pzShow(); const el = document.getElementById('rune'+i); if(el){ el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 200); } }
+      else { pz.input = []; if(pzMiss(pz, 'The rune sputters out. Something in the walls shifts. Start again from the first rune.')) return; pzShow(); }
+      return; }
+  }
+  if(pz.kind === 'lev' && cmd === 'lev'){
+    for(const q of [i-1, i, i+1]) if(q >= 0 && q < pz.up.length) pz.up[q] = !pz.up[q];
+    pz.need[i] = !pz.need[i]; pz.hl = null; pz.tries--;
+    if(pz.up.every(Boolean)) return pzWin();
+    if(pz.tries <= 0) return pzLose();
+    pz.msg = ''; return pzShow();
+  }
+  if(pz.kind === 'tum'){
+    if(cmd === 'tum'){ pz.sel = i; return pzShow(); }
+    if(cmd === 'sym'){ if(pz.known.includes(pz.sel)) { pz.sel = pz.cur.findIndex((c, j) => c === null && !pz.known.includes(j)); if(pz.sel < 0) return pzShow(); }
+      pz.cur[pz.sel] = i; const nx = pz.cur.findIndex((c, j) => c === null && !pz.known.includes(j)); if(nx >= 0) pz.sel = nx; return pzShow(); }
+    if(cmd === 'try'){ if(pz.cur.includes(null)) return;
+      const p = pz.cur.filter((c, j) => c === pz.code[j]).length;
+      let s = 0; for(let k = 0; k < pz.syms.length; k++){ s += Math.min(pz.cur.filter(c => c === k).length, pz.code.filter(c => c === k).length); } s -= p;
+      pz.guesses.push({g: pz.cur.slice(), p, s});
+      if(p === pz.code.length) return pzWin();
+      pz.tries--; if(pz.tries <= 0) return pzLose();
+      pz.msg = `${p} click${p === 1 ? '' : 's'}, ${s} scrape${s === 1 ? '' : 's'}. The lock holds.`; return pzShow(); }
+  }
+  if(pz.kind === 'scl'){
+    if(cmd === 'w'){ pz.on[i] = !pz.on[i]; pz.msg = ''; return pzShow(); }
+    if(cmd === 'lower'){ const sum = pz.w.reduce((a, w, j) => a + (pz.on[j] ? w : 0), 0);
+      if(sum === pz.target) return pzWin();
+      if(pzMiss(pz, sum > pz.target ? 'The plate sinks too far. Grinding, from somewhere in the walls. Too heavy.' : 'The plate barely moves. A warning click. Too light.')) return;
+      return pzShow(); }
+  }
+  if(pz.kind === 'rid' && cmd === 'ans'){
+    if(pz.opts[i] === pz.ans) return pzWin();
+    pz.out.push(i); if(pzMiss(pz, '“No,” says the stone face, and the walls tick.')) return; return pzShow();
+  }
+  if(cmd === 'hint' && pz.hints > 0){
+    if(pz.kind === 'seq'){ pz.hints--; return pzAct('watch'); }
+    if(pz.kind === 'lev'){ const j = pz.need.findIndex(Boolean); if(j < 0) return; pz.hints--; pz.hl = j; pz.msg = 'Your luck whispers: that lever.'; return pzShow(); }
+    if(pz.kind === 'tum'){ const j = pz.code.findIndex((c, k) => !pz.known.includes(k)); if(j < 0) return; pz.hints--; pz.known.push(j); pz.cur[j] = pz.code[j]; if(pz.sel === j){ const nx = pz.cur.findIndex((c, k) => c === null && !pz.known.includes(k)); pz.sel = nx < 0 ? 0 : nx; } pz.msg = `You feel tumbler ${j+1} settle into place: the ${CREST_NAME[pz.syms[pz.code[j]]]}.`; return pzShow(); }
+    if(pz.kind === 'scl'){ const j = pz.sol.find(k => !pz.known.includes(k)); if(j === undefined) return; pz.hints--; pz.known.push(j); pz.msg = `The ${pz.w[j]}-stone weight is worn smooth from use. It belongs on the plate.`; return pzShow(); }
+    if(pz.kind === 'rid'){ const j = pz.opts.findIndex((o, k) => o !== pz.ans && !pz.out.includes(k)); if(j < 0) return; pz.hints--; pz.out.push(j); pz.msg = 'Your luck tells you it isn’t that one.'; return pzShow(); }
+  }
+}
+
 function trapChance(rm){ return rm && rm.deadly ? Math.max(.05, disarmChance() - .3) : disarmChance(); }
 function disarmChance(){ const hs = heroStats(); return clamp(.35 + (hs.dex-5)*.04 + (hs.lck-5)*.02 + hs.dodge/200, .15, .92); }
 function disarm(){
@@ -6119,7 +6315,7 @@ const ACT = {
   goRoom: a => goRoom(a),
   fightRoom: () => { const r = R(); if(r && r.floor.rooms[r.floor.cur].t==='mon') startEncounter(r.floor.cur); },
   retreat: () => retreat(),
-  disarm: () => disarm(),
+  disarm: () => disarm(), pzOpen: () => pzOpen(), pz: a => pzAct(a),
   dash: () => dash(),
   openChest: () => openChest(),
   pray: () => pray(),
