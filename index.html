@@ -519,6 +519,28 @@ svg[shape-rendering]{display:block}
 .dun.explore{height:100%;min-height:520px}
 .roommap{position:relative;flex:1 1 auto;min-height:0;margin:6px 12px 0;border:2px solid var(--frame);overflow:auto;display:flex;background-color:#0b0b10;background-image:linear-gradient(rgba(6,6,10,.84),rgba(6,6,10,.84)),var(--floor);background-size:auto,96px 96px;image-rendering:pixelated;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .mapinner{position:relative;flex:none;margin:auto}
+.roommap:has(.dmap){background:#07070b}
+.dmap{overflow:hidden}
+.dstone{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
+.droom{position:absolute;padding:0;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:#c9bfa6;outline-offset:-3px}
+.droom img{width:52px;height:52px;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
+.droom img.beside{transform:translateX(22px)}
+.droom.unknown img{opacity:.45;filter:brightness(.6)}
+.droom .q{font-family:'Pixelify Sans','VT323',monospace;font-weight:700;font-size:26px;color:#8a8494;text-shadow:0 2px 0 #000}
+.droom.adj{outline:2px dashed rgba(232,220,184,.55);animation:dpulse 1.6s ease-in-out infinite}
+.droom.adj .q{color:#e8dcb8}
+.droom.danger{outline:2px solid rgba(216,56,58,.8)}
+.droom.danger.magic{outline-color:rgba(118,162,255,.85)}
+.droom.danger.rare{outline-color:rgba(242,196,68,.9)}
+.droom.done img{opacity:.4;filter:grayscale(1)}
+.droom[aria-disabled="true"]{cursor:default}
+.droom .rl{position:absolute;bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;line-height:1.1;color:#e8dcb8;background:rgba(6,6,10,.78);padding:1px 4px}
+@keyframes dpulse{50%{outline-color:rgba(232,220,184,.15)}}
+.dhero{position:absolute;width:44px;height:44px;image-rendering:pixelated;pointer-events:none;z-index:3;transition:left .15s linear,top .15s linear;filter:drop-shadow(0 3px 0 rgba(0,0,0,.5))}
+.dglow{position:absolute;width:3000px;height:3000px;margin:-1500px 0 0 -1500px;pointer-events:none;z-index:2;background:radial-gradient(circle,rgba(255,170,80,.16) 0,rgba(255,150,60,.06) 110px,rgba(0,0,0,0) 170px,rgba(3,3,6,.45) 300px,rgba(3,3,6,.7) 520px);animation:dflick 2.4s ease-in-out infinite;transition:left .15s linear,top .15s linear}
+.dglow.dark{background:radial-gradient(circle,rgba(0,0,0,0) 0,rgba(0,0,0,0) 70px,rgba(3,3,6,.8) 170px,rgba(3,3,6,.92) 400px)}
+@keyframes dflick{0%,100%{opacity:1}40%{opacity:.86}55%{opacity:.95}70%{opacity:.82}}
+.dtorch{position:absolute;width:6px;height:10px;margin-left:-3px;margin-top:2px;pointer-events:none;background:linear-gradient(#ffe08a,#f29a3a 60%,#3a2a20 60%);box-shadow:0 0 14px 6px rgba(255,150,60,.35);animation:dflick 1.3s ease-in-out infinite}
 .maplinks{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
 .maplinks line{stroke:#3a3848;stroke-width:4;stroke-linecap:round}
 .maplinks line.walked{stroke:#b8ae94}
@@ -853,17 +875,17 @@ svg[shape-rendering]{display:block}
 
 
 /* the crack: a few dark pixels on one edge of a room tile, and nothing else */
-.room .crack{position:absolute;width:24px;height:24px;background:transparent;z-index:2;cursor:inherit}
-.room .crack::before{content:"";position:absolute;inset:0;background:
+:is(.room,.droom) .crack{position:absolute;width:24px;height:24px;background:transparent;z-index:2;cursor:inherit}
+:is(.room,.droom) .crack::before{content:"";position:absolute;inset:0;background:
   linear-gradient(#0a090d,#0a090d) 8px 2px/2px 3px no-repeat,
   linear-gradient(#0a090d,#0a090d) 10px 5px/2px 3px no-repeat,
   linear-gradient(#0a090d,#0a090d) 9px 8px/2px 3px no-repeat,
   linear-gradient(#0a090d,#0a090d) 11px 11px/2px 2px no-repeat,
   linear-gradient(#5a5568,#5a5568) 12px 6px/1px 2px no-repeat}
-.room .crack.c0-1{top:-4px;left:calc(50% - 12px)}
-.room .crack.c01{bottom:-4px;left:calc(50% + 2px);transform:rotate(180deg)}
-.room .crack.c10{right:-4px;top:calc(50% - 20px);transform:rotate(90deg)}
-.room .crack.c-10{left:-4px;top:calc(50% - 4px);transform:rotate(-90deg)}
+:is(.room,.droom) .crack.c0-1{top:-4px;left:calc(50% - 12px)}
+:is(.room,.droom) .crack.c01{bottom:-4px;left:calc(50% + 2px);transform:rotate(180deg)}
+:is(.room,.droom) .crack.c10{right:-4px;top:calc(50% - 20px);transform:rotate(90deg)}
+:is(.room,.droom) .crack.c-10{left:-4px;top:calc(50% - 4px);transform:rotate(-90deg)}
 
 /* ===== Secret passages ===== */
 .youcard{position:relative;display:flex;align-items:center;gap:10px;margin:8px 14px 0;padding:6px 8px;background:var(--panel);border:2px solid var(--frame);flex:none}
@@ -4227,7 +4249,7 @@ function render(){
   else if(QUEST_GIVERS.includes(S.screen)) v.innerHTML = buildingView(S.screen);
   else v.innerHTML = townView();
   if(S.run && S.run.phase==='combat') updateCombatUI();
-  if(S.run && S.run.phase==='explore') centerMap(false);
+  if(S.run && S.run.phase==='explore'){ centerMap(false); requestAnimationFrame(walkHero); }
   if(!S.run && (S.screen==='town' || !S.screen)) centerTown(false);
 }
 function itemRow(it, ctx, right=''){
@@ -5048,43 +5070,135 @@ function roomArt(rm){
   const a = ROOM[rm.t].art; return a ? (OART4[a] || OART3[a] || (a==='entrance' || a==='trap' ? OART2[a] : OART[a])) : null;
 }
 
-/* ---------- the map ---------- */
-const GRID = 112, TILE = 62, JIT = 14;
-/* each room sits a little off its grid point, the same way every time, so the map doesn't read as a table */
-function jitter(rm){ const h = (n) => { let v = Math.sin((rm.x*73.1 + rm.y*151.7 + n*17.3)) * 43758.5453; return v - Math.floor(v); }; return [Math.round((h(1)-.5)*2*JIT), Math.round((h(2)-.5)*2*JIT)]; }
+/* ---------- the map: a drawn dungeon ----------
+   Every room is a chamber of stone tiles with walls around it, joined to its neighbours by corridors.
+   The stone is painted once into a small canvas (and cached until something changes), then scaled up
+   crisp; the rooms you can tap, their contents and your hero sit on top as ordinary elements. */
+const DT = 8, DS = 2, CELL = 9, DPAD = 2, TPX = DT*DS;   // tile size, scale, tiles per room cell, border, css px per tile
+const DPAL = [
+  {f:['#4b4856','#55525f','#4f4c5a'], m:'#34313d', wt:'#17161c', wf:'#6e6878', wh:'#8c8696', wl:'#45414f'},   // halls
+  {f:['#5a4a3a','#634f3d','#56473a'], m:'#3a2f25', wt:'#1a1510', wf:'#7a6248', wh:'#957a5c', wl:'#4a3c2e'},   // tunnels
+  {f:['#4f4f44','#57574a','#4a4a40'], m:'#33332b', wt:'#16160f', wf:'#77745f', wh:'#938f76', wl:'#44433a'},   // catacombs
+  {f:['#3c4656','#434e60','#394252'], m:'#262d38', wt:'#11141b', wf:'#566478', wh:'#6f7f96', wl:'#323a48'},   // caverns
+  {f:['#454a36','#4d523b','#42472f'], m:'#2c3022', wt:'#12140d', wf:'#646a4c', wh:'#7e8663', wl:'#3a3f2c'},   // warrens
+  {f:['#4a4352','#52495c','#463f4f'], m:'#302a37', wt:'#151219', wf:'#6c6078', wh:'#887a96', wl:'#40394a'},   // crypts
+  {f:['#523a36','#5b403b','#4d3632'], m:'#352421', wt:'#170e0d', wf:'#785049', wh:'#94665c', wl:'#48302c'},   // depths
+  {f:['#2f2838','#352d40','#2b2534'], m:'#1d1824', wt:'#0c0a10', wf:'#4c3f5c', wh:'#655378', wl:'#2a2333'}    // abyss
+];
+function dPal(r){ return r.abyss ? DPAL[7] : DPAL[Math.min(7, Math.floor((r.depth-1)/2))]; }
+/* a repeatable random number for this floor and these coordinates */
+function dh(fl, ...n){ let v = Math.sin(fl.seed*.0013 + n.reduce((a,b,i) => a + b*[12.9898,78.233,37.719,4.581][i%4], 0)) * 43758.5453; return v - Math.floor(v); }
+/* a room's chamber, in tiles, relative to the whole grid (before the map is trimmed to what you've seen) */
+function dRect(fl, k){
+  const rm = fl.rooms[k], w = 5 + Math.floor(dh(fl, rm.x, rm.y, 1)*3), h = 5 + Math.floor(dh(fl, rm.x, rm.y, 2)*3);
+  const jx = Math.floor((CELL-w)/2) - 1, jy = Math.floor((CELL-h)/2) - 1;
+  const ox = Math.floor((CELL-w)/2) + (jx > 0 ? Math.round((dh(fl, rm.x, rm.y, 3)*2-1)*jx) : 0), oy = Math.floor((CELL-h)/2) + (jy > 0 ? Math.round((dh(fl, rm.x, rm.y, 4)*2-1)*jy) : 0);
+  return {x: rm.x*CELL + ox, y: rm.y*CELL + oy, w, h};
+}
+/* a corridor between two linked rooms: two tiles wide, through the part of the walls the rooms share */
+function dCorr(fl, a, b){
+  const A = dRect(fl, a), B = dRect(fl, b), ra = fl.rooms[a], rb = fl.rooms[b];
+  if(ra.y === rb.y){ const [L, R] = ra.x < rb.x ? [A, B] : [B, A]; const lo = Math.max(L.y, R.y), hi = Math.min(L.y+L.h, R.y+R.h) - 2; const y = lo + Math.floor(dh(fl, ra.x+rb.x, ra.y, 5)*(hi-lo+1));
+    return {x: L.x+L.w, y, w: R.x-(L.x+L.w), h: 2}; }
+  const [T, D] = ra.y < rb.y ? [A, B] : [B, A]; const lo = Math.max(T.x, D.x), hi = Math.min(T.x+T.w, D.x+D.w) - 2; const x = lo + Math.floor(dh(fl, ra.x, ra.y+rb.y, 6)*(hi-lo+1));
+  return {x, y: T.y+T.h, w: 2, h: D.y-(T.y+T.h)};
+}
+let dCache = {key:'', url:''};
+function dPaint(fl, r, rooms, corrs, ox, oy, W, H){
+  const key = [fl.seed, r.depth, r.abyss?1:0, fl.pre, ox, oy, W, H, rooms.map(o => o.k+o.v+(o.blood?'b':'')).join(','), corrs.map(c => c.x+'.'+c.y+c.v).join(',')].join('|');
+  if(dCache.key === key) return dCache.url;
+  const P = dPal(r), vis = new Uint8Array(W*H), flo = new Uint8Array(W*H), at = (x,y) => y*W+x;
+  const fill = (R, v) => { for(let y = R.y-oy; y < R.y-oy+R.h; y++) for(let x = R.x-ox; x < R.x-ox+R.w; x++) if(x>=0&&y>=0&&x<W&&y<H){ flo[at(x,y)] = 1; vis[at(x,y)] = Math.max(vis[at(x,y)], v); } };
+  for(const o of rooms) fill(o.R, o.v); for(const c of corrs) fill(c, c.v);
+  const cv = document.createElement('canvas'); cv.width = W*DT; cv.height = H*DT;
+  const g = cv.getContext('2d'), px = (x, y, c, w=1, h=1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  g.fillStyle = '#07070b'; g.fillRect(0, 0, cv.width, cv.height);
+  const isF = (x,y) => x>=0&&y>=0&&x<W&&y<H && flo[at(x,y)];
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){
+    const X = x*DT, Y = y*DT, gx = x+ox, gy = y+oy;
+    if(flo[at(x,y)]){
+      // flagstones: big slabs on a staggered grid, each a slightly different shade, with a chip or crack now and then
+      px(X, Y, P.f[Math.floor(dh(fl, gx, gy, 7)*3)], DT, DT);
+      px(X, Y, P.m, DT, 1); if((gx + (gy%2)*1) % 2 === 0) px(X, Y, P.m, 1, DT);
+      const d = dh(fl, gx, gy, 8);
+      if(d < .12){ px(X+2, Y+3, P.m); px(X+3, Y+4, P.m); px(X+4, Y+4, P.m); px(X+5, Y+5, P.m); }
+      else if(d < .24) px(X+1+Math.floor(d*40)%5, Y+2+Math.floor(d*90)%4, P.wh);
+      else if(d < .3) px(X+3, Y+5, P.wt, 2, 1);
+      continue;
+    }
+    // walls: anything next to a floor. A wall with floor right below it shows its brick face (we're looking from the south)
+    let near = 0; for(let dy = -1; dy <= 2; dy++) for(let dx = -1; dx <= 1; dx++) if(isF(x+dx, y+dy)) near = Math.max(near, vis[at(x+dx,y+dy)]);
+    if(!near) continue;
+    if(isF(x, y+1)){
+      px(X, Y, P.wf, DT, DT); px(X, Y, P.wh, DT, 1); px(X, Y+3, P.wl, DT, 1); px(X, Y+7, P.wl, DT, 1);
+      const o = (gx%2)*4; px(X+o, Y+1, P.wl, 1, 2); px(X+((o+4)%8), Y+4, P.wl, 1, 3);
+    } else {
+      px(X, Y, P.wt, DT, DT);
+      if(isF(x-1, y)) px(X, Y, P.wl, 1, DT); if(isF(x+1, y)) px(X+DT-1, Y, P.wl, 1, DT);
+      if(isF(x, y-1)) px(X, Y, P.wl, DT, 1);
+      if(isF(x, y+2) && !isF(x, y+1)) px(X, Y+DT-1, P.wl, DT, 1);
+    }
+  }
+  // dressing, only in rooms you've walked: rubble, bones, moss or water, and what's left after a fight
+  for(const o of rooms){ if(o.v < 2) continue; const R = o.R, X0 = (R.x-ox)*DT, Y0 = (R.y-oy)*DT, w = R.w*DT, h = R.h*DT;
+    const spot = n => [X0 + 4 + Math.floor(dh(fl, R.x, R.y, 20+n)*(w-10)), Y0 + 4 + Math.floor(dh(fl, R.x, R.y, 40+n)*(h-10))];
+    for(let i = 0; i < 4; i++){ const [x, y] = spot(i); px(x, y, P.wl, 2, 1); px(x+1, y-1, P.wh); }
+    if(dh(fl, R.x, R.y, 60) < .45){ const [x, y] = spot(5); px(x, y, '#cfc6ae', 4, 1); px(x-1, y-1, '#cfc6ae'); px(x-1, y+1, '#cfc6ae'); px(x+4, y-1, '#cfc6ae'); px(x+4, y+1, '#cfc6ae'); }
+    if(fl.pre === 'flooded' || (r.depth > 5 && r.depth < 10 && dh(fl, R.x, R.y, 61) < .3)) for(let i = 6; i < 8; i++){ const [x, y] = spot(i); g.fillStyle = fl.pre === 'flooded' ? '#24405e' : '#3c5a34'; g.beginPath(); g.ellipse(x+4, y+2, 6, 3, 0, 0, 7); g.fill(); px(x+1, y+1, fl.pre === 'flooded' ? '#5a8ab0' : '#5e8048', 3, 1); }
+    if(o.blood){ const [x, y] = [X0 + w/2 - 6, Y0 + h/2 + 4]; g.fillStyle = '#4a1414'; g.beginPath(); g.ellipse(x+6, y+3, 8, 4, .3, 0, 7); g.fill(); px(x+16, y, '#4a1414', 2, 2); px(x-3, y+6, '#4a1414', 2, 1); px(x+3, y+2, '#6a2020', 3, 1); }
+  }
+  // fog: rooms you've only glimpsed stay in shadow
+  g.fillStyle = 'rgba(7,7,11,.62)';
+  for(let y = 0; y < H; y++) for(let x = 0; x < W; x++){ if(!flo[at(x,y)]) { let near = 0, lit = 0; for(let dy = -1; dy <= 2; dy++) for(let dx = -1; dx <= 1; dx++) if(isF(x+dx,y+dy)){ near = 1; if(vis[at(x+dx,y+dy)] === 2) lit = 1; } if(near && !lit) g.fillRect(x*DT, y*DT, DT, DT); }
+    else if(vis[at(x,y)] < 2) g.fillRect(x*DT, y*DT, DT, DT); }
+  dCache = {key, url: cv.toDataURL()};
+  return dCache.url;
+}
+let dHeroAt = null;   // where the hero was last drawn, in grid tiles, so a step can slide from there
 function mapHtml(){
-  const r = R(), fl = r.floor, ks = Object.keys(fl.rooms).filter(k => shown(fl,k));
-  const xs = ks.map(k => fl.rooms[k].x), ys = ks.map(k => fl.rooms[k].y);
-  const minx = Math.min(...xs), miny = Math.min(...ys), maxx = Math.max(...xs), maxy = Math.max(...ys);
-  const pad = 40 + JIT, W = (maxx-minx)*GRID + TILE + pad*2, H = (maxy-miny)*GRID + TILE + pad*2;
-  const pos = rm => { const [jx,jy] = jitter(rm); return [pad + (rm.x-minx)*GRID + jx, pad + (rm.y-miny)*GRID + jy]; };
-  const cur = fl.rooms[fl.cur], locked = pending(cur);
-  let lines = '', tiles = '';
-  for(const l of fl.links){
-    const [a,b] = l.split('|'); if(!fl.visited[a] && !fl.visited[b]) continue;   // you only learn a room's exits by standing in it
-    const A = fl.rooms[a], B = fl.rooms[b], [ax,ay] = pos(A), [bx,by] = pos(B);
-    const walked = fl.visited[a] && fl.visited[b];
-    lines += `<line x1="${ax+TILE/2}" y1="${ay+TILE/2}" x2="${bx+TILE/2}" y2="${by+TILE/2}" class="${walked?'walked':''}"/>`;
-  }
-  lines = `<svg class="maplinks" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${lines}</svg>`;
+  const r = R(), fl = r.floor; if(!fl.seed) fl.seed = 1 + Math.floor(Math.random()*1e6);
+  const ks = Object.keys(fl.rooms).filter(k => k === fl.cur || shown(fl,k));
+  const rects = Object.fromEntries(ks.map(k => [k, dRect(fl, k)]));
+  const corrs = fl.links.map(l => l.split('|')).filter(([a,b]) => (fl.visited[a] || fl.visited[b]) && rects[a] && rects[b]).map(([a,b]) => Object.assign(dCorr(fl, a, b), {v: fl.visited[a] && fl.visited[b] ? 2 : 1}));
+  const xs = ks.map(k => rects[k].x), ys = ks.map(k => rects[k].y), xe = ks.map(k => rects[k].x + rects[k].w), ye = ks.map(k => rects[k].y + rects[k].h);
+  const ox = Math.min(...xs) - DPAD, oy = Math.min(...ys) - DPAD - 1, W = Math.max(...xe) + DPAD - ox, H = Math.max(...ye) + DPAD - oy;
+  const rooms = ks.map(k => ({k, R: rects[k], v: fl.visited[k] ? 2 : 1, blood: fl.visited[k] && fl.rooms[k].t === 'mon' && fl.rooms[k].done}));
+  const url = dPaint(fl, r, rooms, corrs, ox, oy, W, H);
+  const cur = fl.rooms[fl.cur], locked = pending(cur), lit = !hasDoom(fl, 'lightless');
+  let tiles = '', torches = '';
   for(const k of ks){
-    const rm = fl.rooms[k], [x,y] = pos(rm), known = typeKnown(fl,k), here = k === fl.cur;
-    const adj = neighbors(fl, fl.cur).includes(k);
-    const reach = !here && (locked ? k === fl.prev : true);
+    const rm = fl.rooms[k], Rr = rects[k], here = k === fl.cur, known = typeKnown(fl,k);
+    const adj = neighbors(fl, fl.cur).includes(k), reach = !here && (locked ? k === fl.prev : true);
     const art = known ? roomArt(rm) : null;
-    const cls = ['room', here?'here':'', fl.visited[k]?'seen':'unknown', adj && reach ?'adj':'', known && rm.t==='mon' && !rm.done ? 'danger '+(rm.m.rarity||'') : '', known && rm.done && rm.t!=='start' && rm.t!=='stairs' ? 'done' : '', known ? 't-'+rm.t : ''].join(' ');
-    const label = known ? (rm.t==='mon' ? (rm.done ? 'Cleared' : `Lv ${rm.m.lvl}`) : rm.t==='empty' ? '' : ROOM[rm.t].name.split(' ')[0]) : '';
-    tiles += `<button class="${cls}" style="left:${x}px;top:${y}px" data-act="goRoom" data-arg="${k}" ${reach?'':'aria-disabled="true"'} aria-label="${known ? ROOM[rm.t].name : 'Unexplored room'}">
-      ${art ? `<img src="${art}" alt="">` : `<span class="q">${known && fl.visited[k] ? (rm.t==='empty' ? '' : '·') : '?'}</span>`}
-      ${known && !fl.visited[k] && art ? '<span class="unexp" title="Not explored yet">?</span>' : ''}
+    const cls = ['droom', here?'here':'', fl.visited[k]?'seen':'unknown', adj && reach ?'adj':'', known && rm.t==='mon' && !rm.done ? 'danger '+(rm.m.rarity||'') : '', known && rm.done && rm.t!=='start' && rm.t!=='stairs' ? 'done' : '', known ? 't-'+rm.t : ''].join(' ');
+    const label = known ? (rm.t==='mon' ? (rm.done ? '' : `Lv ${rm.m.lvl}`) : rm.t==='empty' ? '' : ROOM[rm.t].name.split(' ')[0]) : '';
+    const L = (Rr.x-ox)*TPX, T = (Rr.y-oy)*TPX, w = Rr.w*TPX, h = Rr.h*TPX;
+    tiles += `<button class="${cls}" style="left:${L}px;top:${T}px;width:${w}px;height:${h}px" data-act="goRoom" data-arg="${k}" ${reach?'':'aria-disabled="true"'} aria-label="${known ? ROOM[rm.t].name : 'Unexplored room'}">
+      ${art ? `<img src="${art}" alt="" class="${here ? 'beside' : ''}">` : (!fl.visited[k] ? '<span class="q">?</span>' : '')}
       ${rm.secret && !rm.searched && fl.visited[k] ? `<i class="crack c${rm.secret.dx}${rm.secret.dy}" data-act="crack" data-arg="${k}"></i>` : ''}
-      ${label ? `<span class="rl">${label}</span>` : ''}${here ? '<span class="you">YOU</span>' : ''}</button>`;
+      ${label ? `<span class="rl">${label}</span>` : ''}</button>`;
+    // a torch on the back wall of every room you've walked, unless the floor is lightless
+    if(fl.visited[k] && lit && dh(fl, rm.x, rm.y, 70) < .8){ const tx = L + (1 + Math.floor(dh(fl, rm.x, rm.y, 71)*(Rr.w-2)))*TPX + TPX/2;
+      torches += `<i class="dtorch" style="left:${tx}px;top:${T - TPX}px;animation-delay:-${(dh(fl, rm.x, rm.y, 72)*2).toFixed(2)}s"></i>`; }
   }
-  return `<div class="mapinner" style="width:${W}px;height:${H}px">${lines}${tiles}</div>`;
+  // the hero, standing in the room they're in, beside whatever is there
+  const Rc = rects[fl.cur], hasArt = typeKnown(fl, fl.cur) && roomArt(cur);
+  const hx = Rc.x + Rc.w/2 - (hasArt ? 1.6 : 0), hy = Rc.y + Rc.h/2;
+  const from = dHeroAt && dHeroAt.f === fl.seed ? dHeroAt : null; dHeroAt = {x: hx, y: hy, f: fl.seed};
+  const hp = (x, y) => `left:${(x-ox)*TPX - 22}px;top:${(y-oy)*TPX - 30}px`;
+  const hero = `<img class="dhero cls-${S.hero.cls}" src="${HERO_ART}" alt="You" style="${hp(from ? from.x : hx, from ? from.y : hy)}" data-to="${hp(hx, hy)}">`;
+  const glow = `<i class="dglow ${lit ? '' : 'dark'}" style="left:${(hx-ox)*TPX}px;top:${(hy-oy)*TPX}px"></i>`;
+  return `<div class="mapinner dmap" style="width:${W*TPX}px;height:${H*TPX}px"><img class="dstone" src="${url}" alt="" style="width:${W*TPX}px;height:${H*TPX}px">${torches}${tiles}${glow}${hero}</div>`;
+}
+/* slide the hero from where they were to where they are */
+function walkHero(){
+  const h = document.querySelector('#roommap .dhero'); if(!h || !h.dataset.to) return;
+  const to = h.dataset.to; if(h.getAttribute('style') === to) return;
+  void h.offsetWidth; h.setAttribute('style', to);
 }
 function centerMap(smooth){
-  const box = $('#roommap'), here = box && box.querySelector('.room.here'); if(!box || !here) return;
-  const left = here.offsetLeft - box.clientWidth/2 + TILE/2, top = here.offsetTop - box.clientHeight/2 + TILE/2;
+  const box = $('#roommap'), here = box && box.querySelector('.droom.here'); if(!box || !here) return;
+  const left = here.offsetLeft + here.offsetWidth/2 - box.clientWidth/2, top = here.offsetTop + here.offsetHeight/2 - box.clientHeight/2;
   if(box.scrollTo) box.scrollTo({left, top, behavior: smooth ? 'smooth' : 'auto'}); else { box.scrollLeft = left; box.scrollTop = top; }
 }
 
@@ -5211,7 +5325,7 @@ function exploreView(){
 }
 function updateExplore(smooth){
   const m = $('#roommap'), p = $('#xpanel');
-  if(m){ const sl = m.scrollLeft, st = m.scrollTop; m.innerHTML = mapHtml(); m.scrollLeft = sl; m.scrollTop = st; }
+  if(m){ const sl = m.scrollLeft, st = m.scrollTop; m.innerHTML = mapHtml(); m.scrollLeft = sl; m.scrollTop = st; requestAnimationFrame(walkHero); }
   if(p) p.innerHTML = roomPanel();
   { const qi = $('#qicon'); if(qi) qi.outerHTML = questIcon(); }
   centerMap(smooth);
