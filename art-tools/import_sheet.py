@@ -1,21 +1,34 @@
-# Cuts the 8x6 ooze sheet (source-art/monsters/oozes-sheet.png) into 64px sprites and patches ART.
-# Usage: python3 import_ooze_sheet.py [--preview]   (run from art-tools/)
+# Cuts an 8-across labelled monster sheet into 64px sprites and patches ART (run from art-tools/).
+#   python3 import_sheet.py SHEET_NAME [--preview OUT.png]
+# Each sheet is listed in SHEETS: its image, the ART keys in grid order, and the bottom y of each
+# row's two label lines (the sprite area is everything between the previous row's labels and this one's).
 import sys, re, base64, io
 from PIL import Image
 import numpy as np
 from scipy import ndimage
-KEYS = '''livingsap ooze grayooze swampooze acidslime livingresin toxicsludge ochrejelly
+SHEETS = {
+  'oozes': ('oozes-sheet.png', '''livingsap ooze grayooze swampooze acidslime livingresin toxicsludge ochrejelly
 mudelemental venomjelly tarmonster frostslime boneslime mimicslime gelatinouscube corrosiveooze
 bloodooze lavaslime plagueslime livingtar sludgelurker blackpudding crystalslime ectoplasmicooze
 necroticslime parasiticooze sludgebeast livingacid shadowooze arcaneooze metallicooze livingquicksilver
 fleshooze shapeshiftingooze oblex magmaooze psychicooze sludgegolem slimehydra gibberingmouther
-oozedevourer chaosslime voidslime slimehorror gelatinousabomination putridamalgamation abyssalooze amorphoushorror'''.split()
-ROW_END = [181, 374, 566, 752, 936, 1143]          # bottom of each row's two label lines
-ROW_TOP = [0, 186, 380, 572, 754, 940]
+oozedevourer chaosslime voidslime slimehorror gelatinousabomination putridamalgamation abyssalooze amorphoushorror''',
+     [181, 374, 566, 752, 936, 1143], False),
+  'sheet0': ('sheet0.png', '''ant rat bat slime gristlejaw motherweave varric kalzir
+drownedbishop goldenshade maplessone crownless hillgiant magmacolossus brimstonebrute frostgiant
+ironcolossus eyeofthedeep firegiant tempest chaindemon elderfiredragon stonegiant dreameater
+clockworkbehemoth ashentormentor cyclops thousandeyedwatcher voiddragon glacierelemental flayerprince obsidiansentinel
+ettin mawofnothing stormdragon earthshaker cinderduke runicjuggernaut stormgiant hollowking
+gravewyrm abyssalwarlord titanwarden hungeringdark greenslime sewerslime jellyspawn slimecrawler''',
+     [183, 377, 570, 756, 941, 1129], True),
+}
+# KEEP_SCALE: one shared scale for the whole sheet, so small things stay small
+name = sys.argv[1]; img_name, keys, ROW_END, KEEP_SCALE = SHEETS[name]; KEYS = keys.split()
+ROW_TOP = [0] + [e + 3 for e in ROW_END[:-1]]
 F = 64
-a = np.asarray(Image.open('source-art/monsters/oozes-sheet.png').convert('RGB')).astype(int)
+a = np.asarray(Image.open('source-art/monsters/' + img_name).convert('RGB')).astype(int)
 H, W, _ = a.shape; bg = np.array([34, 34, 41])
-out = {}
+out = {}; crops = []
 for n, key in enumerate(KEYS):
     r, c = divmod(n, 8)
     y0, y1 = ROW_TOP[r], ROW_END[r] - 41
@@ -30,8 +43,10 @@ for n, key in enumerate(KEYS):
     keep = ndimage.binary_fill_holes(keep | (lab == big))
     keep = ndimage.binary_opening(keep, iterations=1) | (lab == big)
     ys, xs = np.nonzero(keep); cy0, cy1, cx0, cx1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    rgb = cell[cy0:cy1, cx0:cx1]; m = keep[cy0:cy1, cx0:cx1]
-    h, w = m.shape; s = (F - 1) / max(h, w)
+    crops.append((key, cell[cy0:cy1, cx0:cx1], keep[cy0:cy1, cx0:cx1]))
+biggest = max(max(m.shape) for _, _, m in crops)
+for key, rgb, m in crops:
+    h, w = m.shape; s = (F - 1) / (biggest if KEEP_SCALE else max(h, w))
     nh, nw = max(1, round(h * s)), max(1, round(w * s))
     img = np.zeros((nh, nw, 4), np.uint8)
     for j in range(nh):
