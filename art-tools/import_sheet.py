@@ -21,6 +21,13 @@ clockworkbehemoth ashentormentor cyclops thousandeyedwatcher voiddragon glaciere
 ettin mawofnothing stormdragon earthshaker cinderduke runicjuggernaut stormgiant hollowking
 gravewyrm abyssalwarlord titanwarden hungeringdark greenslime sewerslime jellyspawn slimecrawler''',
      [183, 377, 570, 756, 941, 1129], True),
+  'sheet2': ('sheet2.png', '''slimequeen jellybehemoth slimeking sludgeleviathan shoggoth primordialooze oozetitan sporeling
+spider skeleton goblin wolf ghoul scorpion cultist wraith
+apparition orb lostsoul willowisp poltergeist residualhaunting shade attachmentspirit
+fetch specter phantom ectoplasmicspirit crisisapparition shadowperson yurei banshee
+ancestralspirit guardianspirit mare preta pontianak revenant doppelganger elementalspirit
+dybbuk lallorona yokai vengefulspirit onryo intelligentspirit draugr portalspirit''',
+     [187, 381, 571, 765, 955, 1155], True),
 }
 # KEEP_SCALE: one shared scale for the whole sheet, so small things stay small
 name = sys.argv[1]; img_name, keys, ROW_END, KEEP_SCALE = SHEETS[name]; KEYS = keys.split()
