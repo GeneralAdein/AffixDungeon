@@ -46,6 +46,8 @@ reddragon bluedragon greendragon blackdragon whitedragon golddragon shadowdragon
      {'names': [148, 343, 539, 733, 923, 1123]}, True),
   # a short one-row sheet; its columns are given because it isn't 8 even cells
   'sheet5': ('sheet5.png', 'elderdragon golem edric ember', {'names': [466], 'cols': [0, 277, 553, 830, 1086]}, True),
+  # the four playable heroes; these patch HERO_CLS_ART rather than ART
+  'heroes': ('heroes.png', 'hero_warrior hero_knight hero_rogue hero_sorcerer', {'names': [605], 'cols': [0, 543, 1086, 1629, 2172]}, True),
 }
 # KEEP_SCALE: one shared scale for the whole sheet, so small things stay small
 name = sys.argv[1]; img_name, keys, ROW_END, KEEP_SCALE = SHEETS[name]; KEYS = keys.split()
