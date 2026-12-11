@@ -36,6 +36,14 @@ redwidow mantis blackrat plaguerat molerat giantrat ratking garter
 copperhead rattlesnake coral cobra python mamba fireant carpenterant
 leafcutter honeypot armyant trapjaw bulletant queenant goblinarcher kobold''',
      {'names': [148, 343, 538, 733, 924, 1122]}, True),
+  # a key starting with _ is cut but not patched in (the knights keep the art made from the user's own knight sprite)
+  'sheet4': ('sheet4.png', '''bandit cutpurse goblinshaman koboldtrapper thug cultfanatic hobgoblin orcgrunt
+mercenary hedgewitch gnoll lizardfolk troglodyte bugbear orcberserker banditcaptain
+assassin pyromancer gladiator warlock darkelf madmonk necromancer _fallenknight
+executioner deepdwarf inquisitor orcwarchief squire bowman jester pikeman
+swordsman mage priest _knight dreadknight wyrmling drake wyvern
+reddragon bluedragon greendragon blackdragon whitedragon golddragon shadowdragon bonedragon''',
+     {'names': [148, 343, 539, 733, 923, 1123]}, True),
 }
 # KEEP_SCALE: one shared scale for the whole sheet, so small things stay small
 name = sys.argv[1]; img_name, keys, ROW_END, KEEP_SCALE = SHEETS[name]; KEYS = keys.split()
@@ -68,9 +76,10 @@ for n, key in enumerate(KEYS):
                 if gap > 10 and right: break
         fg[ly0:ly1, :right + 3] = False
         lab0, k0 = ndimage.label(fg)                     # and any label crumbs left in the band
+        main0 = max((lab0 == i).sum() for i in range(1, k0 + 1)) if k0 else 0
         for sl, idx in zip(ndimage.find_objects(lab0), range(1, k0 + 1)):
             n0 = (lab0[sl] == idx).sum()
-            if (sl[0].start >= ly0 and n0 < 60) or ((sl[1].start < 3 or sl[1].stop > fg.shape[1] - 3) and n0 < 200): fg[lab0 == idx] = False
+            if (sl[0].start >= ly0 and n0 < 60) or ((sl[1].start < 3 or sl[1].stop > fg.shape[1] - 3) and n0 < max(200, .08 * main0)): fg[lab0 == idx] = False
     lab, k = ndimage.label(fg); sz = ndimage.sum(fg, lab, range(k + 1))
     big = sz.argmax() if k else 0
     by, bx = ndimage.find_objects((lab == big).astype(int))[0]
@@ -102,6 +111,7 @@ if '--preview' in sys.argv:
     sh.save(sys.argv[-1]); sys.exit()
 P = '../index.html'; s = open(P).read()
 for key, fr in out.items():
+    if key.startswith('_'): continue
     buf = io.BytesIO(); fr.save(buf, 'PNG')
     uri = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
     pat = re.compile(r'("' + re.escape(key) + r'":\s*")data:image/png;base64,[A-Za-z0-9+/=]+(")')
