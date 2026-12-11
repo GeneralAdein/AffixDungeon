@@ -3,7 +3,8 @@ from iso import *
 import json, base64, io, math
 from PIL import Image
 from scipy import ndimage
-W, H, OX, OY, S = 320, 440, 160, 142, 56
+W, H, OX, OY, S = 320, 440, 160, 104, 68        # S is the lot spacing; wider lots spread the town out
+HS = S // 2
 LOTS = {'guild':(0,0), 'temple':(0,S), 'cartographer':(S,0), 'square':(S,S), 'yard':(S,2*S), 'bank':(2*S,S),
         'garden':(2*S,2*S), 'shop':(2*S,3*S), 'tavern':(3*S,2*S), 'gate':(3*S,3*S), 'smithy':(3*S,4*S), 'apothecary':(4*S,3*S)}
 rng = np.random.default_rng(3)
@@ -24,8 +25,8 @@ for py in range(H):
         x, y = world(px, py)
         d = min(cheb(x, y, c) for c in LOTS.values())
         jitter = (N2[py, px] - .5) * 4
-        plaza = cheb(x, y, LOTS['square']) < 26
-        if plaza or (23 + jitter < d < 31 + jitter and d < 80):
+        plaza = cheb(x, y, LOTS['square']) < HS - 2
+        if plaza or (HS - 5 + jitter < d < HS + 3 + jitter and d < S + 24):
             # cobblestones in world space
             gx, gy = x / 4.4, y / 4.4; ix, iy = math.floor(gx), math.floor(gy)
             best, second, bid = 9, 9, None
@@ -86,7 +87,7 @@ def tree(cx, cy, r):
 spots = []
 for i in range(900):
     x, y = -300 + hsh(i, 11) * 760, -300 + hsh(i, 12) * 760
-    if min(cheb(x, y, c) for c in LOTS.values()) > 40:
+    if min(cheb(x, y, c) for c in LOTS.values()) > HS + 12:
         sx, sy = OX + (x - y), OY + (x + y) / 2
         if -10 < sx < W + 10 and -6 < sy < H + 16: spots.append((sy, sx, i))
 for sy, sx, i in sorted(spots): tree(sx, sy, 4 + (i % 3))
@@ -100,8 +101,8 @@ for (dx, dy, r) in ((-14, -10, 5), (14, -8, 5), (0, -16, 6)): tree(gx + dx, gy +
 # lamp posts at street corners
 lamps = []; corners = {}
 for c in LOTS.values():
-    for dx in (-28, 28):
-        for dy in (-28, 28): corners[(c[0] + dx, c[1] + dy)] = corners.get((c[0] + dx, c[1] + dy), 0) + 1
+    for dx in (-HS, HS):
+        for dy in (-HS, HS): corners[(c[0] + dx, c[1] + dy)] = corners.get((c[0] + dx, c[1] + dy), 0) + 1
 for (x, y), n in sorted(corners.items(), key=lambda kv: kv[0][0] + kv[0][1]):
     if n >= 2:
         px, py = int(OX + (x - y)), int(OY + (x + y) / 2)
@@ -117,7 +118,7 @@ bg = Image.fromarray(a)
 b = io.BytesIO(); bg.save(b, 'PNG', optimize=True)
 pos = {}
 for k, (x, y) in LOTS.items():
-    pos[k] = {'x': OX + (x - y), 'y': OY + (x + y) / 2, 'wx': x, 'wy': y, 'door': [OX + (x - y - 30), OY + (x + y + 30) / 2]}
+    pos[k] = {'x': OX + (x - y), 'y': OY + (x + y) / 2, 'wx': x, 'wy': y, 'door': [OX + (x - y - HS - 2), OY + (x + y + HS + 2) / 2]}
 json.dump({'bg': 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode(), 'W': W, 'H': H, 'OX': OX, 'OY': OY, 'pos': pos, 'lamps': lamps}, open('iso_scene2.json', 'w'))
 bg.resize((W * 2, H * 2), Image.NEAREST).save('iso_scene2_bg.png')
 print(len(b.getvalue()))

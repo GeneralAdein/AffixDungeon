@@ -1,6 +1,6 @@
 # Cuts the labelled 6x2 town-building sheet (source-art/buildings-set-3.png, made from make_sheets.py's
 # buildings sheet) into town sprites and rewrites USER_ART in index.html.
-# Every building gets the same scale, set so the old buildings keep about their old size on the town map,
+# Every building gets the same scale (TARGET_W is the average width on the town map),
 # and each is anchored at the middle of the widest row of its grass base (as cut_buildings.py does).
 #   python3 cut_town_sheet.py [--preview OUT.png]
 import sys, json, base64, io, re
@@ -24,9 +24,9 @@ for r, row in enumerate(KEYS):
         keep = ndimage.binary_fill_holes(keep)
         ys, xs = np.nonzero(keep)
         crops[k] = (cell[ys.min():ys.max() + 1, xs.min():xs.max() + 1], keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-# one scale for all: the old sprites' average width over the new ones' (for the buildings that had old art)
-had = [k for k in crops if k in old]
-S = np.mean([old[k]['w'] for k in had]) / np.mean([crops[k][1].shape[1] for k in had])
+# one scale for all, set so the buildings average TARGET_W pixels wide on the 320-wide town map
+TARGET_W = 66
+S = TARGET_W / np.mean([crops[k][1].shape[1] for k in crops])
 out, prev = {}, []
 for row in KEYS:
     for k in row:
