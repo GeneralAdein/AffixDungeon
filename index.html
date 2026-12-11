@@ -1624,6 +1624,227 @@ const ABIL = {
   storm:{name:'Storm',min:1,desc:'Lightning for 120% damage that ignores your armor and blinds you for 2 turns.'},
   gaze:{name:'Gaze',min:1,desc:'It looks at you: 80% damage that ignores your armor, and you’re weakened and slowed for 2 turns.'}
 };
+/* Signature abilities. Each one is data: fx says what it does, and its description is written from fx,
+   so the text always matches. hit = damage multiplier, hits = number of hits, pierce = ignores armor,
+   pb = what it does to you (turns), mb = what it does for itself (turns), heal = % of its health (only when hurt),
+   drain = heals for the damage dealt, steal = takes some gold. Effects on you need the hit to land. */
+const SIG = {
+  tailsting:{name:'Tail Sting',min:1,say:'The stinger drives home.',fx:{hit:1.1,pb:{poison:3}},flavor:'Whips its tail over its back.'},
+  scythe:{name:'Scything Arms',min:1,fx:{hit:.75,hits:2},flavor:'Two blades of chitin snap shut.'},
+  flare:{name:'Flare',min:1,say:'The light burns your eyes.',fx:{pb:{blind:2}},flavor:'Its belly flares white.'},
+  bloodsuck:{name:'Bloodsuck',min:1,fx:{hit:.8,drain:1},flavor:'Sinks in and drinks.'},
+  hornram:{name:'Horn Ram',min:1,fx:{hit:1.5},flavor:'Lowers its horn and charges.'},
+  burrow:{name:'Burrow',min:1,say:'It vanishes into the dirt.',fx:{mb:{camo:2}},flavor:'Digs out of sight.'},
+  slimetrail:{name:'Slime Trail',min:1,say:'Your boots stick.',fx:{hit:.7,pb:{slow:2}},flavor:'Leaves the floor slick with slime.'},
+  agony:{name:'Agony Sting',min:1,say:'The pain is unbearable.',fx:{hit:1,pb:{weak:2}},flavor:'The worst sting in the deep.'},
+  honey:{name:'Sticky Honey',min:1,say:'You’re stuck in it.',fx:{pb:{slow:3}},flavor:'Sprays thick honey.'},
+  shear:{name:'Shearing Jaws',min:1,say:'Your armor is cut.',fx:{hit:1.1,pb:{corrode:2}},flavor:'Jaws made to cut leaves cut leather just as well.'},
+  firesting:{name:'Fire Sting',min:1,say:'It burns.',fx:{hit:.9,pb:{burn:3}},flavor:'Its sting burns like a coal.'},
+  snapjaw:{name:'Snap Jaws',min:2,fx:{hit:1.6},flavor:'Its jaws spring shut like a trap.'},
+  royaljelly:{name:'Royal Jelly',min:1,fx:{heal:.2},flavor:'Its workers feed it.'},
+  necrobite:{name:'Necrotic Bite',min:1,say:'The flesh around it rots.',fx:{hit:.9,pb:{poison:3,corrode:2}},flavor:'A bite that keeps eating.'},
+  widowkiss:{name:'Widow’s Kiss',min:1,say:'Your limbs go weak.',fx:{hit:1,pb:{poison:4,weak:2}},flavor:'Venom that stops the heart.'},
+  hairs:{name:'Itching Hairs',min:1,say:'Your eyes stream.',fx:{hit:.6,pb:{blind:2}},flavor:'Flicks a cloud of barbed hairs at you.'},
+  plaguebite:{name:'Plague Bite',min:1,say:'You feel sick.',fx:{hit:.9,pb:{poison:4}},flavor:'Its teeth carry the plague.'},
+  hamstring:{name:'Hamstring',min:1,say:'You stumble.',fx:{hit:1,pb:{slow:2}},flavor:'Goes for the back of your leg.'},
+  netthrow:{name:'Net Throw',min:1,say:'You’re tangled in the net.',fx:{hit:.6,pb:{slow:2}},flavor:'Throws a weighted net.'},
+  showboat:{name:'Crowd Pleaser',min:2,say:'It plays to a crowd that isn’t there.',fx:{mb:{rally:3}},flavor:'Raises its arms to an empty arena.'},
+  poisonblade:{name:'Poisoned Blade',min:1,say:'The blade was coated.',fx:{hit:1,pb:{poison:3}},flavor:'A blade with something on it.'},
+  shadowstep:{name:'Shadowstep',min:1,say:'It steps into the dark.',fx:{mb:{camo:2}},flavor:'Steps between shadows.'},
+  flurry:{name:'Flurry of Blows',min:1,fx:{hit:.5,hits:3},flavor:'Fists faster than you can follow.'},
+  meditate:{name:'Meditate',min:2,fx:{heal:.18},flavor:'Closes its eyes and breathes.'},
+  darksmite:{name:'Dark Smite',min:1,fx:{hit:1.3,pierce:1},flavor:'A blow driven by a broken oath.'},
+  headsman:{name:'Headsman’s Chop',min:2,fx:{hit:1.8},flavor:'Raises the axe high and brings it down.'},
+  hammerblow:{name:'Hammer Blow',min:1,say:'Your ears ring.',fx:{hit:1.2,pb:{slow:2}},flavor:'A dwarf-forged hammer, swung with intent.'},
+  brand:{name:'Branding Iron',min:1,say:'You’re burning.',fx:{hit:1,pb:{burn:3}},flavor:'Presses a hot iron to you.'},
+  shieldbash:{name:'Shield Bash',min:1,say:'You’re dazed.',fx:{hit:.9,pb:{blind:2}},flavor:'Smashes its shield into your face.'},
+  pikethrust:{name:'Pike Thrust',min:1,fx:{hit:1.4},flavor:'Strikes from beyond your reach.'},
+  brace:{name:'Brace',min:1,say:'It sets its feet.',fx:{mb:{harden:3}},flavor:'Plants the pike and waits.'},
+  parry:{name:'Parry Stance',min:1,say:'Its guard is up.',fx:{mb:{camo:2}},flavor:'Settles into a perfect guard.'},
+  lunge:{name:'Lunge',min:1,fx:{hit:1.4},flavor:'Closes the distance in one step.'},
+  dread:{name:'Dread',min:1,say:'Your hands shake.',fx:{pb:{weak:2,slow:2}},flavor:'Fear walks ahead of it.'},
+  stab:{name:'Stab',min:1,fx:{hit:1.3},flavor:'A rusty knife, quickly.'},
+  spearjab:{name:'Spear Jab',min:1,fx:{hit:1.2},flavor:'Jabs from behind its spear.'},
+  snare:{name:'Snare',min:1,say:'Your foot is caught.',fx:{hit:.8,pb:{slow:2}},flavor:'You step right into its trap.'},
+  ambush:{name:'Ambush',min:2,fx:{hit:1.6},flavor:'Drops on you from the dark.'},
+  cutpurse:{name:'Cut Purse',min:1,fx:{hit:.6,steal:1},flavor:'A quick hand at your belt.'},
+  bludgeon:{name:'Bludgeon',min:1,say:'You reel.',fx:{hit:1.2,pb:{weak:2}},flavor:'A club to the head.'},
+  juggle:{name:'Knife Juggle',min:1,fx:{hit:.45,hits:3},flavor:'The knives stop juggling and start flying.'},
+  mockery:{name:'Mockery',min:1,say:'You lose your nerve.',fx:{pb:{weak:3}},flavor:'Laughs at you, and it gets to you.'},
+  rabidbite:{name:'Rabid Bite',min:1,say:'The bite festers.',fx:{hit:1,pb:{poison:3}},flavor:'Froth and teeth.'},
+  taillash:{name:'Tail Lash',min:1,say:'You’re knocked off balance.',fx:{hit:1.1,pb:{slow:2}},flavor:'A heavy scaled tail.'},
+  stench:{name:'Stench',min:1,say:'You gag.',fx:{pb:{weak:2}},flavor:'The smell alone could fell you.'},
+  darkpact:{name:'Dark Pact',min:1,say:'Something answers.',fx:{mb:{rally:3},heal:.1},flavor:'Whispers to something below.'},
+  brew:{name:'Noxious Brew',min:1,say:'You’re poisoned.',fx:{pb:{poison:4}},flavor:'Throws a bubbling flask.'},
+  fireball:{name:'Fireball',min:3,say:'You’re burning.',fx:{hit:1.5,pierce:1,pb:{burn:3}},flavor:'A ball of fire the size of your head.'},
+  eldritch:{name:'Eldritch Blast',min:1,fx:{hit:1.5,pierce:1},flavor:'A crackling bolt of raw dark.'},
+  bonespear:{name:'Bone Spear',min:1,fx:{hit:1.3,pierce:1},flavor:'A shard of bone, hurled by will alone.'},
+  frostbolt:{name:'Frost Bolt',min:1,say:'You’re slowed.',fx:{hit:1.1,pierce:1,pb:{slow:2}},flavor:'A shard of ice.'},
+  lightningbolt:{name:'Lightning Bolt',min:3,say:'The flash blinds you.',fx:{hit:1.2,pierce:1,pb:{blind:2}},flavor:'Lightning from its fingertips.'},
+  paralyze:{name:'Paralyzing Claw',min:1,say:'Your limbs stiffen.',fx:{hit:.9,pb:{slow:3}},flavor:'Claws that numb where they cut.'},
+  feast:{name:'Feast',min:2,fx:{hit:1,drain:1},flavor:'Tears into you and eats.'},
+  whirlwind:{name:'Whirlwind',min:1,say:'Sand fills your eyes.',fx:{hit:1.1,pb:{blind:2}},flavor:'Becomes a spinning column of wind.'},
+  twistwish:{name:'Twisted Wish',min:1,say:'You wished for strength. You got the opposite.',fx:{pb:{weak:3}},flavor:'“Your wish is granted.”'},
+  flamefist:{name:'Flame Fist',min:1,say:'You’re burning.',fx:{hit:1.2,pb:{burn:3}},flavor:'A fist of living fire.'},
+  hurl:{name:'Hurl Objects',min:1,fx:{hit:.7,hits:2},flavor:'Chairs, plates, books, all at once.'},
+  rebuke:{name:'Ancestral Rebuke',min:1,fx:{hit:1.3,pierce:1},flavor:'The disappointment of generations.'},
+  mirror:{name:'Mirror Strike',min:1,fx:{hit:1.2,pierce:1},flavor:'Strikes with your own move, before you do.'},
+  lure:{name:'Lure',min:1,say:'You follow the light without meaning to.',fx:{pb:{slow:2,blind:1}},flavor:'Bobs just out of reach.'},
+  lantern:{name:'Lantern Light',min:1,say:'You’re blinded.',fx:{pb:{blind:2}},flavor:'Raises its lantern to show you the way.'},
+  warp:{name:'Warp',min:1,say:'It’s somewhere else now.',fx:{mb:{camo:2}},flavor:'Folds through a gap in the air.'},
+  souldrink:{name:'Drink Soul',min:2,fx:{hit:1.1,pierce:1,drain:1},flavor:'Something leaves you, and goes into it.'},
+  deathcall:{name:'Call Your Name',min:1,say:'You feel death notice you.',fx:{pb:{weak:3,slow:1}},flavor:'It says your name.'},
+  dreameat:{name:'Devour Dreams',min:1,say:'You forget what you were fighting for.',fx:{hit:.9,pierce:1,drain:1,pb:{weak:2}},flavor:'Feeds on what you hope for.'},
+  devour:{name:'Devour',min:1,fx:{hit:1.5,drain:1},flavor:'The mouth opens wider than the room.'},
+  boulder:{name:'Boulder Toss',min:1,say:'You’re knocked flat.',fx:{hit:1.4,pb:{slow:1}},flavor:'Hurls a rock the size of a cart.'},
+  frostaxe:{name:'Frost Axe',min:1,say:'Ice spreads over you.',fx:{hit:1.2,pb:{slow:2}},flavor:'An axe rimed with ice.'},
+  moltenblade:{name:'Molten Blade',min:1,say:'You’re burning.',fx:{hit:1.2,pb:{burn:3}},flavor:'The blade glows orange.'},
+  twoheads:{name:'Two Heads, Two Clubs',min:1,fx:{hit:.8,hits:2},flavor:'Both heads agree for once.'},
+  thunderclap:{name:'Thunderclap',min:1,say:'Your ears ring and your eyes swim.',fx:{hit:1.2,pierce:1,pb:{blind:2}},flavor:'Claps its hands, and the sky answers.'},
+  wardenjudgment:{name:'Judgment',min:1,fx:{hit:1.4,pierce:1},flavor:'It has watched the door for a thousand years.'},
+  lavafist:{name:'Lava Fist',min:1,say:'You’re burning.',fx:{hit:1.2,pb:{burn:3}},flavor:'A fist of cooling rock with fire inside.'},
+  gale:{name:'Gale',min:1,say:'You can barely stand.',fx:{hit:.8,pb:{blind:1,slow:2}},flavor:'A wind like a wall.'},
+  iceshards:{name:'Ice Shards',min:1,say:'You’re slowed.',fx:{hit:.6,hits:2,pb:{slow:2}},flavor:'Splinters of ice fly off it.'},
+  rockslide:{name:'Rockslide',min:1,fx:{hit:1.5},flavor:'The ceiling comes down with it.'},
+  chainlash:{name:'Chain Lash',min:1,say:'The chain wraps around you.',fx:{hit:1.1,pb:{slow:2}},flavor:'Swings its chains.'},
+  flay:{name:'Flay',min:1,say:'Your armor is torn away.',fx:{hit:1,pb:{corrode:3}},flavor:'Peels away whatever protects you.'},
+  torment:{name:'Torment',min:1,say:'Your will breaks a little.',fx:{hit:.8,pierce:1,pb:{weak:2}},flavor:'It knows exactly where it hurts.'},
+  gears:{name:'Grinding Gears',min:1,fx:{hit:.5,hits:3},flavor:'Gears and pistons, all moving at once.'},
+  runeblast:{name:'Rune Blast',min:1,fx:{hit:1.3,pierce:1},flavor:'The runes on it flare and fire.'},
+  obsidianedge:{name:'Obsidian Edge',min:1,say:'You’re bleeding through your armor.',fx:{hit:1.1,pb:{corrode:2}},flavor:'Edges of black glass.'},
+  ironfist:{name:'Iron Fist',min:1,fx:{hit:1.5},flavor:'A fist of solid iron.'},
+  tongue:{name:'Tongue Lash',min:1,say:'You’re pulled toward the lid.',fx:{hit:.8,pb:{slow:2}},flavor:'A long tongue wraps your leg.'},
+  chomp:{name:'Chomp',min:1,fx:{hit:1.6},flavor:'The lid slams shut on you.'},
+  moltensplash:{name:'Molten Splash',min:1,say:'You’re burning.',fx:{hit:.9,pb:{burn:3}},flavor:'Throws off a gob of molten slime.'},
+  freezeooze:{name:'Freezing Ooze',min:1,say:'You’re slowed.',fx:{hit:.8,pb:{slow:3}},flavor:'Its touch freezes as it sticks.'},
+  toxicspray:{name:'Toxic Spray',min:1,say:'You’re poisoned.',fx:{hit:.6,pb:{poison:4}},flavor:'Sprays a cloud of foul droplets.'},
+  bloodooze:{name:'Blood Thirst',min:1,fx:{hit:.9,drain:1},flavor:'It drinks what it touches.'},
+  shadowmelt:{name:'Shadow Melt',min:1,say:'It sinks into the dark.',fx:{mb:{camo:2}},flavor:'Pools into the shadows.'},
+  mindspike:{name:'Mind Spike',min:1,say:'You can’t think straight.',fx:{hit:.9,pierce:1,pb:{weak:2}},flavor:'A thought, driven like a nail.'},
+  shardspray:{name:'Shard Spray',min:1,fx:{hit:.65,hits:2},flavor:'Sheds a spray of crystal shards.'},
+  quicksilver:{name:'Quicksilver',min:1,say:'It flows out of the way.',fx:{mb:{camo:2}},flavor:'Pours itself aside.'},
+  boneshards:{name:'Bone Shards',min:1,fx:{hit:.65,hits:2},flavor:'Spits out the bones it’s holding.'},
+  gibber:{name:'Gibbering',min:1,say:'The voices get inside your head.',fx:{pb:{weak:2,slow:2}},flavor:'Every mouth speaks at once.'},
+  targrip:{name:'Tar Grip',min:1,say:'You’re stuck fast.',fx:{hit:.9,pb:{slow:3}},flavor:'Hot tar, and it won’t let go.'},
+  mudslap:{name:'Mud Slap',min:1,say:'Mud in your eyes.',fx:{hit:.8,pb:{blind:2}},flavor:'A wet slap of mud.'},
+  memorytheft:{name:'Memory Theft',min:1,say:'You forget how to hold your weapon.',fx:{hit:.7,pierce:1,pb:{weak:3}},flavor:'Takes a memory out of you.'},
+  chaos:{name:'Chaos Burst',min:1,say:'Everything goes wrong at once.',fx:{hit:1,pierce:1,pb:{burn:2,slow:1}},flavor:'Every colour at once.'},
+  voidpull:{name:'Void Pull',min:1,say:'Something is missing from you now.',fx:{hit:1,pierce:1,drain:1},flavor:'It pulls, and part of you goes.'},
+  spores:{name:'Burst of Spores',min:1,say:'You’re coughing.',fx:{hit:.6,pb:{poison:3}},flavor:'Puffs out a cloud of spores.'},
+  rattle:{name:'Bone Rattle',min:1,say:'You falter.',fx:{pb:{slow:2}},flavor:'Rattles its bones at you.'},
+  coinstorm:{name:'Glittering Bait',min:1,fx:{hit:.7,steal:1},flavor:'You reach for the gold before you can help it.'}
+};
+for(const [id, a] of Object.entries(SIG)) ABIL[id] = {name:a.name, min:a.min, fx:a.fx, say:a.say || '', desc:a.flavor + ' ' + fxText(a.fx)};
+function fxText(f){
+  const out = [], on = [];
+  if(f.hit) out.push(`${f.hits ? `${f.hits} hits at ${Math.round(f.hit*100)}%` : `${Math.round(f.hit*100)}%`} damage${f.pierce ? ' that ignores your armor' : ''}`);
+  const P = f.pb || {}, T = n => `${n} turn${n>1?'s':''}`;
+  if(P.poison) on.push(`poisons you for ${T(P.poison)}`);
+  if(P.burn) on.push(`sets you burning for ${T(P.burn)}`);
+  if(P.slow) on.push(`slows you for ${T(P.slow)}`);
+  if(P.weak) on.push(`weakens your attacks by 30% for ${T(P.weak)}`);
+  if(P.blind) on.push(`blinds you for ${T(P.blind)}`);
+  if(P.corrode) on.push(`halves your armor for ${T(P.corrode)}`);
+  if(f.drain) on.push('heals it for the damage dealt');
+  if(f.steal) on.push('steals some of your gold (kill it to get it back)');
+  const M = f.mb || {};
+  if(M.harden) on.push(`raises its armor by 60% for ${T(M.harden)}`);
+  if(M.camo) on.push(`gives it +40% dodge for ${T(M.camo)}`);
+  if(M.rally) on.push(`raises its damage by 30% for ${T(M.rally)}`);
+  if(f.heal) on.push(`heals ${Math.round(f.heal*100)}% of its health${M.rally ? '' : ' when wounded'}`);
+  let s = out.join(''); if(on.length) s += (s ? ', and ' : '') + (on.length > 1 ? on.slice(0,-1).join(', ') + ' and ' + on.at(-1) : on[0]);
+  return cap(s) + '.';
+}
+/* can a data ability do anything right now? */
+function fxUsable(f, r, m, ms){
+  if(f.hit) return true;
+  if(f.heal && !(f.mb && f.mb.rally)) return m.hp < ms.hp*.6;
+  const P = Object.keys(f.pb || {}), M = Object.keys(f.mb || {});
+  return P.some(k => !r.pb[k]) || M.some(k => !r.mb[k]);
+}
+function useFx(id){
+  const r = R(), m = r.mon, ms = monStats(m), a = ABIL[id], f = a.fx;
+  let landed = !f.hit, dealt = 0;
+  for(let i = 0; i < (f.hits || (f.hit ? 1 : 0)); i++){ if(S.hero.hp <= 0 || m.hp <= 0) break; const d = monAttack(f.hit, !!f.pierce); dealt += d; if(d > 0) landed = true; }
+  const notes = [];
+  if(landed){
+    for(const [k, t] of Object.entries(f.pb || {})){
+      if(k==='poison') r.pb.poison = {t, d:Math.max(1, Math.floor(ms.atk*.25))};
+      else if(k==='burn') r.pb.burn = {t, d:Math.max(1, Math.floor(ms.atk*.2))};
+      else r.pb[k] = {t};
+    }
+    if(f.drain && dealt > 0){ m.hp = Math.min(ms.hp, m.hp + dealt); floatNum('+'+dealt,'mon','heal'); notes.push(`It heals ${dealt}.`); }
+    if(f.steal && dealt > 0 && S.hero.gold > 0){ const g = Math.min(S.hero.gold, 3 + m.lvl*3); S.hero.gold -= g; m.stolen = (m.stolen||0) + g; floatNum(`${MINUS}${g} gold`,'hero','miss'); notes.push(`It takes ${g} gold.`); }
+    if(a.say && (f.pb || !f.hit)) notes.unshift(a.say);
+  }
+  for(const [k, t] of Object.entries(f.mb || {})) r.mb[k] = {t};
+  if(f.heal && (m.hp < ms.hp || f.mb)){ const v = Math.round(ms.hp*f.heal); m.hp = Math.min(ms.hp, m.hp + v); floatNum('+'+v,'mon','heal'); notes.push(`It heals ${v}.`); }
+  return notes.join(' ');
+}
+/* Which abilities each monster can roll. The first word is its signature: it always has it (once it's high
+   enough level). The rest replace the family list; a lone signature keeps the family list for the rest. */
+const MON_ABIL = {
+  // insects and bugs
+  scorpion:'tailsting double_strike harden', mantis:'scythe pounce camouflage',
+  bee:'sting buzz double_strike', wasp:'sting buzz double_strike', mosquito:'bloodsuck buzz', moth:'dust buzz camouflage', firefly:'flare buzz sting',
+  slug:'slimetrail acid mend', worm:'burrow acid mend', beetle:'hornram harden camouflage', walkingstick:'camouflage spearjab harden',
+  ant:'crush rally harden', fireant:'firesting crush rally', carpenterant:'crush acid harden', leafcutter:'shear crush rally', honeypot:'honey royaljelly harden',
+  armyant:'frenzy crush rally', trapjaw:'snapjaw crush harden', bulletant:'agony crush rally', queenant:'royaljelly rally crush acid',
+  spider:'poison_bite web pounce', daddylonglegs:'scurry web poison_bite', tarantula:'hairs poison_bite pounce', wolfspider:'pounce poison_bite double_strike',
+  recluse:'necrobite web camouflage', redwidow:'widowkiss web poison_bite',
+  // rodents and beasts
+  rat:'gnaw scurry', blackrat:'gnaw scurry frenzy', plaguerat:'plaguebite gnaw scurry', molerat:'burrow gnaw frenzy', giantrat:'gnaw frenzy screech', ratking:'frenzy plaguebite screech gnaw',
+  bat:'bloodsuck screech scurry', wolf:'hamstring howl pounce double_strike',
+  // serpents
+  garter:'strike coil', copperhead:'poison_bite strike coil', rattlesnake:'poison_bite screech strike coil', coral:'poison_bite strike coil', cobra:'spit poison_bite strike', python:'constrict coil strike', mamba:'strike poison_bite coil',
+  // warriors
+  squire:'shieldbash shield_wall double_strike', mercenary:'cleave shield_wall warcry double_strike', gladiator:'netthrow showboat cleave double_strike',
+  darkelf:'poisonblade shadowstep double_strike backstab', madmonk:'flurry meditate double_strike', fallenknight:'darksmite cleave curse charge',
+  executioner:'headsman cleave warcry', deepdwarf:'hammerblow shield_wall warcry cleave', inquisitor:'brand smite holylight curse',
+  pikeman:'pikethrust brace hamstring', swordsman:'lunge parry double_strike cleave', knight:'shieldbash shield_wall charge cleave', dreadknight:'dread darksmite cleave charge',
+  // goblins, outlaws and beastfolk
+  goblin:'stab dirty_trick double_strike', goblinarcher:'shoot pin dirty_trick', kobold:'spearjab dirty_trick snare', goblinshaman:'firebolt mend curse', koboldtrapper:'snare shoot dirty_trick',
+  hobgoblin:'cleave shield_wall warcry', bugbear:'ambush maul double_strike',
+  bandit:'dirty_trick double_strike backstab', cutpurse:'cutpurse dirty_trick scurry', thug:'bludgeon dirty_trick charge', banditcaptain:'warcry cleave shoot dirty_trick',
+  assassin:'backstab poisonblade shadowstep', jester:'juggle mockery dirty_trick scurry',
+  gnoll:'rabidbite howl maul double_strike', lizardfolk:'taillash spearjab harden mend', troglodyte:'stench maul harden',
+  // casters
+  cultist:'darkpact curse drain', cultfanatic:'darkpact double_strike curse', hedgewitch:'brew curse mend', pyromancer:'firebolt fireball curse',
+  warlock:'eldritch drain curse', necromancer:'bonespear drain curse barrier', mage:'frostbolt firebolt lightningbolt barrier',
+  // undead and spirits
+  skeleton:'rattle double_strike shield_wall cleave', ghoul:'paralyze frenzy feast',
+  jinn:'whirlwind twistwish fade', ifrit:'flamefist hellfire fade', elementalspirit:'flamefist storm fade', poltergeist:'hurl fade wail',
+  guardianspirit:'smite holylight barrier', ancestralspirit:'rebuke barrier mend', revenant:'cleave drain chilltouch double_strike', draugr:'cleave chilltouch shield_wall drain',
+  dullahan:'deathcall cleave chilltouch', wight:'souldrink chilltouch curse', doppelganger:'mirror fade possess', willowisp:'lure fade chilltouch', orb:'flare fade',
+  psychopomp:'lantern deathcall chilltouch', demonicentity:'hellfire possess curse', portalspirit:'warp chilltouch possess', goldenshade:'coinstorm fade drain',
+  // horrors
+  eyeofthedeep:'gaze possess drain', dreameater:'dreameat possess wail', thousandeyedwatcher:'gaze possess curse', mawofnothing:'devour wail drain', hollowking:'deathcall possess drain', hungeringdark:'devour possess wail',
+  // giants, elementals, demons, constructs
+  hillgiant:'boulder stomp roar', frostgiant:'frostaxe stomp roar', firegiant:'moltenblade stomp cleave', stonegiant:'boulder stomp harden', cyclops:'boulder stomp roar charge',
+  ettin:'twoheads stomp roar', stormgiant:'thunderclap stomp storm', titanwarden:'wardenjudgment stomp roar',
+  magmacolossus:'lavafist stomp harden', tempest:'storm gale fade', glacierelemental:'iceshards harden stomp', earthshaker:'rockslide stomp harden',
+  brimstonebrute:'charge hellfire stomp', chaindemon:'chainlash hellfire curse', ashentormentor:'torment hellfire drain', flayerprince:'flay hellfire curse', cinderduke:'hellfire curse drain charge', abyssalwarlord:'cleave hellfire warcry drain',
+  golem:'ironfist harden stomp', ironcolossus:'ironfist harden charge', clockworkbehemoth:'gears harden charge', obsidiansentinel:'obsidianedge harden barrier', runicjuggernaut:'runeblast barrier charge',
+  mimic:'chomp tongue acid',
+  sporeling:'spores spore_cloud mend',
+  // oozes with something particular about them
+  lavaslime:'moltensplash', magmaooze:'moltensplash', frostslime:'freezeooze', toxicsludge:'toxicspray', plagueslime:'toxicspray', venomjelly:'toxicspray', putridamalgamation:'toxicspray',
+  bloodooze:'bloodooze', necroticslime:'bloodooze', parasiticooze:'bloodooze', fleshooze:'bloodooze',
+  shadowooze:'shadowmelt', voidslime:'voidpull', abyssalooze:'voidpull', psychicooze:'mindspike', arcaneooze:'mindspike', oblex:'memorytheft',
+  crystalslime:'shardspray', metallicooze:'quicksilver', livingquicksilver:'quicksilver', boneslime:'boneshards', gelatinousabomination:'boneshards',
+  gibberingmouther:'gibber', amorphoushorror:'gibber', tarmonster:'targrip', livingtar:'targrip', mudelemental:'mudslap', chaosslime:'chaos',
+  sludgelurker:'ambush', mimicslime:'chomp', ectoplasmicooze:'chilltouch', gelatinouscube:'engulf', livingacid:'acid', acidslime:'acid', corrosiveooze:'dissolve'
+};
+function abilityPool(base){
+  const spec = (MON_ABIL[base] || '').split(' ').filter(Boolean), fam = FAMILY[MONSTERS[base].fam].abil;
+  if(!spec.length) return {sig:null, rest:fam.slice()};
+  return {sig:spec[0], rest:(spec.length > 1 ? spec.slice(1) : fam).filter(id => id !== spec[0])};
+}
+function rollAbilities(base, lvl){
+  const {sig, rest} = abilityPool(base), count = lvl >= 8 ? 3 : lvl >= 4 ? 2 : 1;
+  const out = sig && ABIL[sig].min <= lvl ? [sig] : [];
+  return out.concat(shuffle(rest.filter(id => ABIL[id].min <= lvl))).slice(0, count);
+}
 /* each dragon's breath is named for its element */
 const BREATH_NAME = {fire:'Firestorm', frost:'Frost Gale', lightning:'Thunderbolt', poison:'Venom Cloud', acid:'Acid Torrent', shadow:'Shadowflame', holy:'Radiant Blaze', necro:'Grave Rot'};
 function abilName(id, m){ return id==='breath' && m ? (BREATH_NAME[MONSTERS[m.base].el] || BREATH_NAME.fire) : ABIL[id].name; }
@@ -2536,9 +2757,7 @@ function genMonster(depth, champion, opts={}){
   let pre = null, suf = null;
   if(rarity==='rare'){ pre = weighted(preOk).id; suf = weighted(sufOk).id; }
   else if(rarity==='magic'){ if(Math.random()<.5) pre = weighted(preOk).id; else suf = weighted(sufOk).id; }
-  const apool = FAMILY[b.fam].abil.filter(id => ABIL[id].min <= lvl);
-  const count = lvl >= 8 ? 3 : lvl >= 4 ? 2 : 1;
-  const abilities = shuffle(apool).slice(0, count);
+  const abilities = rollAbilities(base, lvl);
   const m = {uid:uid(), base, lvl, rarity, pre, suf, abilities, champion:!!champion, cursed:!!opts.cursed, lightless:!!opts.lightless, ravenous:!!opts.starving, hp:0};
   const ms = monStats(m);
   m.hp = ms.wounded ? Math.max(1, Math.round(ms.hp*.6)) : ms.hp;
@@ -2837,7 +3056,7 @@ function bestiarySheet(){
 }
 function beastSheet(k){
   const b = MONSTERS[k], s = stats(), n = s.kills[k]||0, ma = mastery(k), tr = b.trait && TRAITS[b.trait], seen = (s.seen||{})[k] || {pre:[], suf:[]};
-  const abil = FAMILY[b.fam].abil.map(id => `<li><b>${abilName(id, {base:k})}</b> (from level ${ABIL[id].min}). ${ABIL[id].desc}</li>`).join('');
+  const ap = abilityPool(k), abil = [ap.sig, ...ap.rest].filter(Boolean).map(id => `<li><b>${abilName(id, {base:k})}</b> (from level ${ABIL[id].min})${id === ap.sig ? ', always has it' : ''}. ${ABIL[id].desc}</li>`).join('');
   const pres = seen.pre.map(id => MPRE[id]).filter(Boolean), sufs = seen.suf.map(id => MSUF[id]).filter(Boolean);
   // green weakens the monster, red makes it more dangerous (weakening affixes also lower its experience)
   const weakens = a => !!(a.mul && a.mul.xp !== undefined && a.mul.xp < 1);
@@ -2847,7 +3066,7 @@ function beastSheet(k){
     <div class="beasthead"><img src="${ART[k]}" alt=""><div><h3 class="sheet-title">${b.name}</h3><p class="sub">${cap(FAMILY[b.fam].name)} family${b.type ? ', '+b.type : ''}. Found from floor ${b.min}.${b.w !== undefined && b.w < .5 ? ' Rare.' : ''}</p><p>“${b.flavor || 'Little is known about it.'}”</p></div></div>
     <div class="affix"><h4>Slain<small>${n.toLocaleString()}</small></h4><ul>${tiers}</ul></div>
     ${tr ? `<div class="affix trait"><h4>${tr.name}<small>Species trait</small></h4><ul><li>${tr.desc}</li></ul></div>` : ''}
-    <div class="affix"><h4>Abilities<small>${cap(FAMILY[b.fam].name)} family</small></h4><ul>${abil}</ul></div>
+    <div class="affix"><h4>Abilities<small>${ap.sig ? 'Signature first' : cap(FAMILY[b.fam].name)+' family'}</small></h4><ul>${abil}</ul></div>
     <div class="affix"><h4>Affixes seen<small>${pres.length + sufs.length}</small></h4><div class="affcols">${affCol('Prefixes', pres)}${affCol('Suffixes', sufs)}</div></div>
     <div class="sheet-actions"><button class="btn" data-act="bestiary">Back</button><button class="btn" data-act="closeSheet">Close</button></div>`;
 }
@@ -5629,7 +5848,7 @@ function openChest(){
   const r = R(), fl = r.floor, rm = fl.rooms[fl.cur], hs = heroStats(); if(rm.t!=='chest' || rm.done) return;
   rm.done = true; stats().chests++;
   if(r.depth >= 3 && Math.random() < .1){
-    const m = genMonster(Math.max(r.depth, 6), false); m.base = 'mimic'; m.lvl = r.depth + 1; m.hp = monStats(m).hp;
+    const m = genMonster(Math.max(r.depth, 6), false); m.base = 'mimic'; m.lvl = r.depth + 1; m.abilities = rollAbilities('mimic', m.lvl); m.hp = monStats(m).hp;
     toast('The chest grows teeth. It’s a Mimic!');
     return startEncounter(m);
   }
@@ -5915,6 +6134,7 @@ function abilityCallout(id){
 }
 function canUseAbility(id){
   const r = R(), m = r.mon, ms = monStats(m);
+  if(ABIL[id].fx) return fxUsable(ABIL[id].fx, r, m, ms);
   switch(id){
     case 'mend': return m.hp < ms.hp*.6;
     case 'harden': return !r.mb.harden;
@@ -5947,6 +6167,7 @@ function useAbility(id){
   const r = R(), m = r.mon, ms = monStats(m), A = abilName(id, m), who = cap(short(m));
   const say = t => log(`${who} uses <b>${A}</b>. ${t}`);
   abilityCallout(id);
+  if(ABIL[id].fx){ say(useFx(id)); return; }
   switch(id){
     case 'poison_bite': { const d = monAttack(.8); if(d>0){ r.pb.poison = {t:3, d:Math.max(1, Math.floor(ms.atk*.25))}; say('You’re poisoned.'); } break; }
     case 'web': r.pb.slow = {t:2}; say('You’re slowed.'); break;
