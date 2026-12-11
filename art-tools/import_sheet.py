@@ -28,10 +28,23 @@ fetch specter phantom ectoplasmicspirit crisisapparition shadowperson yurei bans
 ancestralspirit guardianspirit mare preta pontianak revenant doppelganger elementalspirit
 dybbuk lallorona yokai vengefulspirit onryo intelligentspirit draugr portalspirit''',
      [187, 381, 571, 765, 955, 1155], True),
+  # sprites here dip into the label band, so rows are cut below the labels and each label is masked
+  'sheet3': ('sheet3.png', '''jinn inhumanspirit wight dullahan ifrit psychopomp demonicentity mimic
+brownbear grizzly polarbear slug worm bee mosquito daddylonglegs
+beetle moth firefly walkingstick wasp tarantula wolfspider recluse
+redwidow mantis blackrat plaguerat molerat giantrat ratking garter
+copperhead rattlesnake coral cobra python mamba fireant carpenterant
+leafcutter honeypot armyant trapjaw bulletant queenant goblinarcher kobold''',
+     {'names': [148, 343, 538, 733, 924, 1122]}, True),
 }
 # KEEP_SCALE: one shared scale for the whole sheet, so small things stay small
 name = sys.argv[1]; img_name, keys, ROW_END, KEEP_SCALE = SHEETS[name]; KEYS = keys.split()
-ROW_TOP = [0] + [e + 3 for e in ROW_END[:-1]]
+NAMES = ROW_END['names'] if isinstance(ROW_END, dict) else None
+if NAMES:   # cut each row just below its labels; the labels themselves get masked out
+    ROW_END = [t + 75 for t in NAMES]                     # so ROW_END - 41 = 34px below the name line
+    ROW_TOP = [0] + [t + 35 for t in NAMES[:-1]]
+else:
+    ROW_TOP = [0] + [e + 3 for e in ROW_END[:-1]]
 F = 64
 a = np.asarray(Image.open('source-art/monsters/' + img_name).convert('RGB')).astype(int)
 H, W, _ = a.shape; bg = np.array([34, 34, 41])
@@ -43,6 +56,21 @@ for n, key in enumerate(KEYS):
     cell = a[y0:y1, x0:x1]
     d = np.abs(cell - bg).sum(2)
     fg = d > 22
+    if NAMES:   # blank this cell's label: text runs from the cell's left edge until a gap of 10+ columns
+        ly0 = NAMES[r] - 3 - y0; ly1 = ly0 + 37
+        band = cell[ly0:ly1]
+        txt = ((band.min(2) > 160) | ((band[..., 0] > 140) & (band[..., 1] > 130) & (band[..., 2] < 120))).any(0)
+        right, gap = 0, 0
+        for x in range(len(txt)):
+            if txt[x]: right, gap = x, 0
+            else:
+                gap += 1
+                if gap > 10 and right: break
+        fg[ly0:ly1, :right + 3] = False
+        lab0, k0 = ndimage.label(fg)                     # and any label crumbs left in the band
+        for sl, idx in zip(ndimage.find_objects(lab0), range(1, k0 + 1)):
+            n0 = (lab0[sl] == idx).sum()
+            if (sl[0].start >= ly0 and n0 < 60) or ((sl[1].start < 3 or sl[1].stop > fg.shape[1] - 3) and n0 < 200): fg[lab0 == idx] = False
     lab, k = ndimage.label(fg); sz = ndimage.sum(fg, lab, range(k + 1))
     big = sz.argmax() if k else 0
     by, bx = ndimage.find_objects((lab == big).astype(int))[0]
