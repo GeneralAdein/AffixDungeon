@@ -44,9 +44,12 @@ executioner deepdwarf inquisitor orcwarchief squire bowman jester pikeman
 swordsman mage priest _knight dreadknight wyrmling drake wyvern
 reddragon bluedragon greendragon blackdragon whitedragon golddragon shadowdragon bonedragon''',
      {'names': [148, 343, 539, 733, 923, 1123]}, True),
+  # a short one-row sheet; its columns are given because it isn't 8 even cells
+  'sheet5': ('sheet5.png', 'elderdragon golem edric ember', {'names': [466], 'cols': [0, 277, 553, 830, 1086]}, True),
 }
 # KEEP_SCALE: one shared scale for the whole sheet, so small things stay small
 name = sys.argv[1]; img_name, keys, ROW_END, KEEP_SCALE = SHEETS[name]; KEYS = keys.split()
+COLS = ROW_END.get('cols') if isinstance(ROW_END, dict) else None
 NAMES = ROW_END['names'] if isinstance(ROW_END, dict) else None
 if NAMES:   # cut each row just below its labels; the labels themselves get masked out
     ROW_END = [t + 75 for t in NAMES]                     # so ROW_END - 41 = 34px below the name line
@@ -60,7 +63,7 @@ out = {}; crops = []
 for n, key in enumerate(KEYS):
     r, c = divmod(n, 8)
     y0, y1 = ROW_TOP[r], ROW_END[r] - 41
-    x0, x1 = round(c * W / 8), round((c + 1) * W / 8)
+    x0, x1 = (COLS[c], COLS[c + 1]) if COLS else (round(c * W / 8), round((c + 1) * W / 8))
     cell = a[y0:y1, x0:x1]
     d = np.abs(cell - bg).sum(2)
     fg = d > 22
@@ -105,7 +108,7 @@ for key, rgb, m in crops:
     fr = Image.new('RGBA', (F, F)); fr.paste(q, ((F - q.width) // 2, F - q.height), q)
     out[key] = fr
 if '--preview' in sys.argv:
-    C = 8; sh = Image.new('RGBA', (C * 136, 6 * 136), (40, 40, 46, 255))
+    C = 8; sh = Image.new('RGBA', (C * 136, (len(KEYS) + 7) // 8 * 136), (40, 40, 46, 255))
     for n, key in enumerate(KEYS):
         sh.alpha_composite(out[key].resize((128, 128), Image.NEAREST), ((n % C) * 136 + 4, (n // C) * 136 + 4))
     sh.save(sys.argv[-1]); sys.exit()
