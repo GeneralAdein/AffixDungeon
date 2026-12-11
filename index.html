@@ -172,7 +172,8 @@ svg[shape-rendering]{display:block}
 .fnum.crit{font-size:52px;color:#ffd34d}
 .fnum.heal{color:#7ae89a}
 .fnum.miss{font-size:26px;color:#d7dde6}
-.fnum.poison{color:#a6e360}
+.fnum.poison{color:#ff5a4a}
+.fnum.dot{color:#ff5a4a}
 .hero-floats .fnum{top:2px;font-size:26px;color:var(--hp);text-shadow:2px 2px 0 var(--shade)}
 .hero-floats .fnum.heal{color:var(--good)}
 .hero-floats .fnum.miss{color:var(--muted)}
@@ -944,7 +945,7 @@ svg[shape-rendering]{display:block}
 #youFloat .fnum.crit{font-size:56px;color:#ff2a1a}
 #youFloat .fnum.heal{color:#7ae89a}
 #youFloat .fnum.miss{font-size:30px;color:#d7dde6}
-#youFloat .fnum.poison{color:#a6e360}
+#youFloat .fnum.poison{color:#ff5a4a}
 .dun.fight.lowhp .stage-frame::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;box-shadow:inset 0 0 46px 6px rgba(220,30,30,.65);animation:ylowglow 1.2s ease-in-out infinite alternate}
 @keyframes ylowglow{from{opacity:.55}to{opacity:1}}
 .log li.hurt,.log li.hurt:first-child{color:var(--bad)}
@@ -4665,19 +4666,19 @@ function statusChips(obj, isHero){
     if(obj.regen) out.push([`Second wind ${obj.regen.t}`,'good']);
     if(obj.rage) out.push([`Berserk ${obj.rage.t}`,'good']);
     if(obj.ghost) out.push([`Wraith ${obj.ghost.t}`,'good']);
-  } else {
-    if(obj.stun) out.push([`Stunned ${obj.stun.t}`,'good']);
-    if(obj.bleed) out.push([`Bleeding ${obj.bleed.t}`,'good']);
-    if(obj.harden) out.push([`Hardened ${obj.harden.t}`,'bad']);
-    if(obj.shield) out.push([`Shield ${obj.shield}`,'bad']);
-    if(obj.poison) out.push([`Poisoned ${obj.poison.t}`,'good']);
-    if(obj.slow) out.push([`Slowed ${obj.slow.t}`,'good']);
-    if(obj.camo) out.push([`Hidden ${obj.camo.t}`,'bad']);
-    if(obj.burn) out.push([`Burning ${obj.burn.t}`,'good']);
-    if(obj.weak) out.push([`Weakened ${obj.weak.t}`,'good']);
-    if(obj.blind) out.push([`Blinded ${obj.blind.t}`,'good']);
-    if(obj.sunder) out.push([`Sundered ${obj.sunder.t}`,'good']);
-    if(obj.rally) out.push([`Rallied ${obj.rally.t}`,'bad']);
+  } else {   // colored by what it does to the monster: harm is red, help is green (same as yours)
+    if(obj.stun) out.push([`Stunned ${obj.stun.t}`,'bad']);
+    if(obj.bleed) out.push([`Bleeding ${obj.bleed.t}`,'bad']);
+    if(obj.harden) out.push([`Hardened ${obj.harden.t}`,'good']);
+    if(obj.shield) out.push([`Shield ${obj.shield}`,'good']);
+    if(obj.poison) out.push([`Poisoned ${obj.poison.t}`,'bad']);
+    if(obj.slow) out.push([`Slowed ${obj.slow.t}`,'bad']);
+    if(obj.camo) out.push([`Hidden ${obj.camo.t}`,'good']);
+    if(obj.burn) out.push([`Burning ${obj.burn.t}`,'bad']);
+    if(obj.weak) out.push([`Weakened ${obj.weak.t}`,'bad']);
+    if(obj.blind) out.push([`Blinded ${obj.blind.t}`,'bad']);
+    if(obj.sunder) out.push([`Sundered ${obj.sunder.t}`,'bad']);
+    if(obj.rally) out.push([`Rallied ${obj.rally.t}`,'good']);
   }
   return out.map(([t,c]) => `<span class="chip ${c}">${t}</span>`).join('');
 }
@@ -4700,7 +4701,7 @@ function updateCombatUI(){
   const f = $('#monHpFill'); if(!f) return;
   paintHp(f, m.hp/ms.hp);
   $('#monHpTxt').textContent = `${Math.max(0,m.hp)} / ${ms.hp}`;
-  $('#monStatus').innerHTML = (ms.raging ? '<span class="chip bad">Raging</span>' : '') + statusChips(r.mb, false);
+  $('#monStatus').innerHTML = (ms.raging ? '<span class="chip good">Raging</span>' : '') + statusChips(r.mb, false);
   const st = $('#mstats'); if(st) st.innerHTML = monLiveStats();
   const mw = $('#monWrap'); if(mw) mw.classList.toggle('raging', !!ms.raging);
   $('#heroStatus').innerHTML = statusChips(r.pb, true);
@@ -6240,9 +6241,9 @@ function useAbility(id){
 function monsterTurn(){
   const r = R(), m = r.mon, ms = monStats(m), mb = r.mb;
   if(ms.regen && m.hp < ms.hp){ const v = Math.max(1, Math.round(ms.hp*ms.regen/100)); m.hp = Math.min(ms.hp, m.hp+v); floatNum('+'+v,'mon','heal'); }
-  if(mb.burn){ m.hp -= mb.burn.d; floatNum(mb.burn.d,'mon','crit'); log(`Flames lick at ${short(m)} for ${mb.burn.d}.`); if(--mb.burn.t <= 0) delete mb.burn; }
-  if(mb.poison){ m.hp -= mb.poison.d; floatNum(mb.poison.d,'mon','poison'); log(`Poison eats at ${short(m)} for ${mb.poison.d}.`); if(--mb.poison.t <= 0) delete mb.poison; }
-  if(mb.bleed){ m.hp -= mb.bleed.d; floatNum(mb.bleed.d,'mon','crit'); log(`${cap(short(m))} bleeds for ${mb.bleed.d}.`); if(--mb.bleed.t <= 0) delete mb.bleed; }
+  if(mb.burn){ m.hp -= mb.burn.d; floatNum(MINUS+mb.burn.d,'mon','dot'); log(`Flames lick at ${short(m)} for ${mb.burn.d}.`); if(--mb.burn.t <= 0) delete mb.burn; }
+  if(mb.poison){ m.hp -= mb.poison.d; floatNum(MINUS+mb.poison.d,'mon','dot'); log(`Poison eats at ${short(m)} for ${mb.poison.d}.`); if(--mb.poison.t <= 0) delete mb.poison; }
+  if(mb.bleed){ m.hp -= mb.bleed.d; floatNum(MINUS+mb.bleed.d,'mon','dot'); log(`${cap(short(m))} bleeds for ${mb.bleed.d}.`); if(--mb.bleed.t <= 0) delete mb.bleed; }
   if(m.hp <= 0) return victory();
   if(mb.stun){ log(`${cap(short(m))} is stunned and loses its turn.`); if(--mb.stun.t <= 0) delete mb.stun; for(const k of ['harden','slow','camo','rally','weak','blind','sunder']) if(mb[k] && --mb[k].t <= 0) delete mb[k]; return; }
   let used = m.boss ? bossTurn(r, m, ms) : false;
