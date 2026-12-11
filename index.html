@@ -477,13 +477,14 @@ svg[shape-rendering]{display:block}
 .pst{display:flex;justify-content:space-between;gap:4px;font-size:16px}
 .pst span{color:var(--muted)}
 .pst b{font-weight:400;font-variant-numeric:tabular-nums}
-.pst.buffed b{color:var(--bad)}
+.pst.buffed b{color:var(--good)}
 .pst.buffed b::after{content:"▲";font-size:11px;margin-left:1px}
-.pst.nerfed b{color:var(--good)}
+.pst.nerfed b{color:var(--bad)}
 .pst.nerfed b::after{content:"▼";font-size:11px;margin-left:1px}
 .psec{margin-top:6px}
 .psec > b{display:block;font-family:'Pixelify Sans','VT323',monospace;font-weight:600;font-size:14px;line-height:1.2}
 .psec b.champ{color:var(--hp)}
+.psec li.loot{color:var(--ink)}
 .psec b.trait{color:var(--ink)}
 .mpanel.r-magic .psec b.afx{color:var(--magic)}
 .mpanel.r-rare .psec b.afx{color:var(--rare)}
@@ -3059,9 +3060,9 @@ function beastSheet(k){
   const b = MONSTERS[k], s = stats(), n = s.kills[k]||0, ma = mastery(k), tr = b.trait && TRAITS[b.trait], seen = (s.seen||{})[k] || {pre:[], suf:[]};
   const ap = abilityPool(k), abil = [ap.sig, ...ap.rest].filter(Boolean).map(id => `<li><b>${abilName(id, {base:k})}</b> (from level ${ABIL[id].min})${id === ap.sig ? ', always has it' : ''}. ${ABIL[id].desc}</li>`).join('');
   const pres = seen.pre.map(id => MPRE[id]).filter(Boolean), sufs = seen.suf.map(id => MSUF[id]).filter(Boolean);
-  // green weakens the monster, red makes it more dangerous (weakening affixes also lower its experience)
+  // red weakens the monster, green makes it stronger, as in the fight panel (weakening affixes also lower its experience)
   const weakens = a => !!(a.mul && a.mul.xp !== undefined && a.mul.xp < 1);
-  const affCol = (title, list) => `<div class="affcol"><h5>${title} <small>${list.length}</small></h5>${list.length ? `<ul>${list.map(a => `<li><b class="${weakens(a) ? 'up' : 'down'}">${a.name}</b><ul class="afeff">${panelLines(a)}</ul></li>`).join('')}</ul>` : '<p class="sub">None yet</p>'}</div>`;
+  const affCol = (title, list) => monSide(`<div class="affcol"><h5>${title} <small>${list.length}</small></h5>${list.length ? `<ul>${list.map(a => `<li><b class="${weakens(a) ? 'up' : 'down'}">${a.name}</b><ul class="afeff">${panelLines(a)}</ul></li>`).join('')}</ul>` : '<p class="sub">None yet</p>'}</div>`);
   const tiers = MASTERY.map((t,i) => `<li class="${n >= t.n ? 'up' : 'sub'}">${n >= t.n ? '★' : '☆'} ${t.n.toLocaleString()} kills: +${t.dmg}% damage to it${t.guard ? `, −${t.guard}% damage from it` : ''}</li>`).join('');
   return `<div class="grab"></div>
     <div class="beasthead"><img src="${ART[k]}" alt=""><div><h3 class="sheet-title">${b.name}</h3><p class="sub">${cap(FAMILY[b.fam].name)} family${b.type ? ', '+b.type : ''}. Found from floor ${b.min}.${b.w !== undefined && b.w < .5 ? ' Rare.' : ''}</p><p>“${b.flavor || 'Little is known about it.'}”</p></div></div>
@@ -4914,6 +4915,12 @@ function panelLines(a){
   if(a.flag) for(const f of a.flag) out.push([MFLAG_SHORT[f]||f, monGood(f,1)]);
   return out.map(([t,g]) => `<li class="${g?'up':'down'}">${t}</li>`).join('');
 }
+/* The monster panel was written with green = good for you; flip it so green helps the monster and red hurts it,
+   the same as the status chips. Loot lines (rare drop, the vault key) stay neutral. */
+function monSide(html){
+  return html.replace(/class="(up|down)"/g, (_, c) => `class="${c === 'up' ? 'down' : 'up'}"`)
+             .replace(/<li class="(?:up|down)">(Rare drop|Drops the vault key)<\/li>/g, '<li class="loot">$1</li>');
+}
 function monPanel(m, tags){
   const b = MONSTERS[m.base], ms = monStats(m), tr = TRAITS[b.trait];
   const sec = [];
@@ -4934,7 +4941,7 @@ function monPanel(m, tags){
     <div class="mhp"><i id="monHpFill"></i><span id="monHpTxt"></span></div>
     <div class="chips pchips" id="monStatus"></div>
     <div class="pstats" id="mstats"></div>
-    ${sec.join('')}
+    ${monSide(sec.join(''))}
     ${abil ? `<div class="psec"><b>Abilities</b><ul class="pabil">${abil}</ul></div>` : ''}
     <p class="pfoot">Worth ${Math.round(ms.xp*xpScale(m))} exp${xpScale(m) < 1 ? ' (it’s far below your level)' : ''}, about ${Math.round(ms.gold)} gold</p>
   </aside>`;
