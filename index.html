@@ -2375,7 +2375,7 @@ function newGame(){
 }
 function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){} }
 function load(){
-  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 3 && d.hero) { S = d; S.heroes = S.heroes || []; S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; });
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const d = JSON.parse(raw); if(d && d.v === 3 && d.hero) { S = d; S.heroes = S.heroes || []; if(S.heroes.length && !S.lastFallen) S.lastFallen = S.heroes[0]; S.fallenCount = Math.max(S.fallenCount||0, S.heroes.length); trimHall(); S.town = S.town || {}; S.perks = S.perks || {}; S.rep = S.rep || {}; S.mats = S.mats || {}; migrateTown(); activeQuests().slice(1).forEach(q => { q.status = 'offered'; q.have = 0; });
         for(const b of Object.keys(S.quests||{})) S.quests[b] = S.quests[b].map(q => q.qv === 2 || questReady(q) ? q : genQuest(b, q.diff)); if(S.stones && Object.keys(S.stones).length) S.wallFound = true; if(S.stones) for(const k of Object.keys(S.stones)) if(!STONES.some(x => x.id === k)) delete S.stones[k]; if(S.abyss && S.hero && !S.hero.sub){ S.hero.sub = true; carveHero(); } { const b = S.hero.belt || []; S.hero.scrolls = S.hero.scrolls || []; for(const it of b.filter(x => IBASE[x.base].kind==='scroll')){ b.splice(b.indexOf(it),1); S.hero.scrolls.push(it); } packUp();
         for(const it of S.hero.bag.filter(isPacked)){ S.hero.bag.splice(S.hero.bag.indexOf(it),1); const pk = isScroll(it) ? 'scrolls' : 'belt', room = packCap(pk) - packCount(pk), q = it.qty||1;
           if(q <= room) addToBag(it); else { if(room > 0) addToBag(Object.assign({}, it, {uid:uid(), qty:room})); S.stash.push(Object.assign(it, {qty:q-Math.max(0,room)})); } } } if(S.run && (!S.run.floor || !S.run.floor.rooms)) S.run = null; if(!S.hero.attr){ S.hero.attr = {str:0,dex:0,vit:0,int:0,lck:0}; S.hero.points = POINTS_PER_LEVEL*(S.hero.lvl-1); } return true; } } }catch(e){}
@@ -2829,7 +2829,7 @@ function updateHud(){
   $('#xpFill').style.width = (h.xp/xpNeed(h.lvl)*100) + '%';
   $('#goldTxt').textContent = h.gold;
   syncMusicBtn();
-  { const st = stats(); if(h.gold > st.mostGold) st.mostGold = h.gold; }
+  { const st = stats(); if(h.gold > st.mostGold) st.mostGold = h.gold; if(h.gold > (h.mostGold||0)) h.mostGold = h.gold; }
   const bi = $('#bagIco'); if(bi && !bi.innerHTML) bi.innerHTML = ICON.bag;
   $('#bagTxt').textContent = `${h.bag.length}/${bagMax()}`; $('#hudBag').classList.toggle('full', h.bag.length >= bagMax());
 }
@@ -3203,7 +3203,7 @@ function guildView(){
     <div class="statgrid">${rec.map(([l,v]) => statBox(l, Number(v||0).toLocaleString())).join('')}</div>
     <h3 class="section-h">Materials pouch</h3>
     ${mats.length ? `<p class="statline">${mats.map(([m,c]) => `<span>${MATS[m].name} <b>${c}</b></span>`).join('')}</p>` : '<p class="empty-note">Monsters drop materials for quests. Bring them home to keep them.</p>'}
-    <h3 class="section-h">Hall of Heroes <small class="sub">${(S.heroes||[]).length} fallen</small></h3>
+    <h3 class="section-h">Hall of Heroes <small class="sub">${(S.heroes||[]).length < (S.fallenCount||0) ? `the ${(S.heroes||[]).length} greatest of ${S.fallenCount} fallen` : `${(S.heroes||[]).length} fallen`}</small></h3>
     ${heroesHtml()}
     <h3 class="section-h">Trophies <small class="sub">${Object.keys(bossRecord()).length} of ${S.abyss || Object.values(ABYSS_BOSS).some(k => bossRecord()[k]) ? allBosses().length : Object.keys(BOSS_FLOOR).length} bosses${heroTitle() ? ` · your title: <b>${heroTitle()}</b>` : ''}</small></h3>
     ${trophyHtml()}
@@ -5137,7 +5137,7 @@ function syncCharBadge(){ const h = S.hero, n = (h.points||0) + (h.tp||0) + keys
 function rerenderTalents(){ const sh = $('#sheet'), top = sh.scrollTop; sh.innerHTML = talentsSheet(); sh.scrollTop = top; }
 /* ---------- a new hero ---------- */
 function heroPickView(){
-  const k = S.pickCls, last = (S.heroes||[])[0];
+  const k = S.pickCls, last = S.lastFallen || (S.heroes||[])[0];
   const cards = Object.entries(CLASSES).map(([ck, C]) => {
     const Sk = SKILLS[C.skill];
     return `<button class="clscard ${k===ck ? 'sel' : ''}" data-act="pickClass" data-arg="${ck}"><img src="${heroArt(ck)}" alt=""><span><b>${C.name}</b><br><span class="sub">${C.blurb}</span><br><small><b>${Sk.name}:</b> ${Sk.desc}</small><br><small>${C.passive}</small><br><small>Starts with ${Object.values(C.gear).map(b => IBASE[b].name.toLowerCase()).join(', ')}. ${Object.entries(C.attr).map(([a,v]) => `+${v} ${ATTRS.find(x => x[0]===a)[1]}`).join(', ')}.</small></span></button>`;
@@ -5150,6 +5150,10 @@ function heroPickView(){
       ${bankBal() ? `<p class="sub" style="text-align:center">${bankBal().toLocaleString()} gold waits in the bank.</p>` : ''}` : '<p class="empty-note">Tap a class to choose it.</p>'}
   </div>`;
 }
+/* The Hall keeps only the ten greatest fallen, ranked by a hidden score: level, depth reached (the Abyss counts
+   as deeper still), kills and the most gold they ever held. */
+function heroScore(x){ return (x.lvl||1)*100 + ((x.deepest||1) + (x.abyss ? 30 : 0))*150 + (x.kills||0)*5 + Math.floor((x.gold||0)/10); }
+function trimHall(){ S.heroes = (S.heroes||[]).sort((a, b) => heroScore(b) - heroScore(a)).slice(0, 10); }   // only the top ten are kept
 function heroesHtml(){
   const L = S.heroes || [];
   if(!L.length) return '<p class="empty-note">No hero has fallen yet. When one does, their story is kept here.</p>';
@@ -6624,7 +6628,8 @@ const ACT = {
   mbuy: a => { const o = merchantRoom(); if(!o) return; const f = findIn(o.items, a); if(!f) return; const p = merchantPrice(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; o.items.splice(f.i,1); addToBag(f.it); toast(`Bought ${itemName(f.it)}.`); save(); updateHud(); openSheet(merchantSheet(o),'merchant'); },
   toTown: () => { const notes = bankRun(); stats().returns++; if(!(S.tips||{}).home) S.tipHome = true; goTown(notes.length ? `Home safe. ${notes.slice(0,3).join('. ')}.` : 'You return to Emberhold. Sell your loot at the shop.'); },
   heroFalls: () => { const h = S.hero, r = R(); if(!r || r.phase!=='dead') return;
-    S.heroes = S.heroes || []; S.heroes.unshift({name:h.name, cls:h.cls, lvl:h.lvl, deepest:h.deepest, kills:h.kills||0, runs:h.runs||1, bosses:(h.bosses||[]).slice(), killer:r.killer, floor:r.depth, abyss:!!r.abyss, sub:!!h.sub, ember:!!h.ember, born:h.born, died:new Date().toISOString().slice(0,10)});
+    S.heroes = S.heroes || []; S.heroes.unshift({name:h.name, cls:h.cls, lvl:h.lvl, deepest:h.deepest, kills:h.kills||0, runs:h.runs||1, bosses:(h.bosses||[]).slice(), gold:Math.max(h.mostGold||0, h.gold||0), killer:r.killer, floor:r.depth, abyss:!!r.abyss, sub:!!h.sub, ember:!!h.ember, born:h.born, died:new Date().toISOString().slice(0,10)});
+    S.lastFallen = S.heroes[0]; S.fallenCount = (S.fallenCount||S.heroes.length-1) + 1; trimHall();
     S.estate = r.estate || 0; S.pickHero = true; S.pickCls = null; S.pickName = ''; S.run = null; S.screen = 'town'; busy = false; closeSheet(); save(); render(); $('#view').scrollTop = 0; },
   pickClass: k => { if(!CLASSES[k]) return; const inp = $('#heroName'), typed = inp && inp.value.trim(); if(!typed || S.pickAuto) { S.pickName = randomName(k); S.pickAuto = true; } else S.pickName = typed; S.pickCls = k; save(); render(); },
   rerollName: () => { if(!S.pickCls) return; S.pickName = randomName(S.pickCls); S.pickAuto = true; render(); },
@@ -6632,7 +6637,7 @@ const ACT = {
     S.hero = makeHero(k, name, 40 + (S.estate||0)); S.hero.hp = heroStats().maxhp;
     const inh = S.estate; delete S.pickHero; delete S.pickCls; delete S.pickName; delete S.pickAuto; delete S.estate;
     S.screen = 'town'; S.shop = genShop(); save(); render(); $('#view').scrollTop = 0;
-    toast(S.heroes.length ? `${name} the ${CLASSES[k].name} arrives in Emberhold${inh ? `, with ${inh} gold left by ${S.heroes[0].name}` : ''}.` : `${name} the ${CLASSES[k].name} arrives in Emberhold.`); },
+    toast(S.heroes.length ? `${name} the ${CLASSES[k].name} arrives in Emberhold${inh ? `, with ${inh} gold left by ${(S.lastFallen || S.heroes[0]).name}` : ''}.` : `${name} the ${CLASSES[k].name} arrives in Emberhold.`); },
   talents: () => openSheet(talentsSheet(),'talents'),
   learn: id => { const h = S.hero; if(S.run && S.run.phase==='combat'){ toast('You can’t learn talents mid-fight.'); return; }
     for(const [bi, b] of TALENTS[h.cls].entries()){ const t = b.list.find(x => x.id===id); if(!t) continue; if(b.sub && !h.sub) return;
