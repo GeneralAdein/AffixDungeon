@@ -66,6 +66,7 @@ svg[shape-rendering]{display:block}
 .btn{border:2px solid var(--frame);background:var(--panel2);color:var(--ink);padding:6px 10px;min-height:44px;font-size:22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;clip-path:var(--notch);box-shadow:inset -2px -2px 0 rgba(0,0,0,.3),inset 2px 2px 0 rgba(255,255,255,.08)}
 .btn:active{transform:translateY(2px);box-shadow:inset 2px 2px 0 rgba(0,0,0,.3)}
 .btn.primary{background:var(--torch);color:var(--torchInk);border-color:var(--frame)}
+.btn.go{background:var(--good);color:var(--torchInk);border-color:var(--frame)}
 .btn:disabled{opacity:.35;pointer-events:none}
 .btn.sm{min-height:34px;padding:2px 10px;font-size:20px}
 .btn.wide{width:100%}
@@ -5627,8 +5628,8 @@ function roomPanel(){
       break;
   }
   if(fastStairs(fl)){   // the floor is fully walked: offer the stairs, beside the room's own button if it has one
-    const ft = `<button class="btn" data-act="fastStairs">Fast travel to stairs</button>`;
-    if(!acts) acts = ft.replace('class="btn"', 'class="btn span2"');
+    const ft = `<button class="btn go" data-act="fastStairs">Fast travel to stairs</button>`;
+    if(!acts) acts = ft.replace('class="btn go"', 'class="btn go span2"');
     else if((acts.match(/<button/g) || []).length === 1) acts = acts.replace(/ span2/, '') + ft;
   }
   if(!acts) acts = `<div class="idle">Tap a connected room to move</div>`;
