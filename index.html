@@ -5482,10 +5482,43 @@ function walkHero(){
   const to = h.dataset.to; if(h.getAttribute('style') === to) return;
   void h.offsetWidth; h.setAttribute('style', to);
 }
+/* Scroll the map just enough that the room you're in, plus a few tiles around it, is fully in view.
+   It only moves when the room would be cut off, and re-checks whenever the map box changes size
+   (the room panel below it can grow or shrink as you move). */
 function centerMap(smooth){
   const box = $('#roommap'), here = box && box.querySelector('.droom.here'); if(!box || !here) return;
-  const left = here.offsetLeft + here.offsetWidth/2 - box.clientWidth/2, top = here.offsetTop + here.offsetHeight/2 - box.clientHeight/2;
-  if(box.scrollTo) box.scrollTo({left, top, behavior: smooth ? 'smooth' : 'auto'}); else { box.scrollLeft = left; box.scrollTop = top; }
+  if(!box._ro && window.ResizeObserver){ box._ro = new ResizeObserver(() => centerMap(!!mapGlide)); box._ro.observe(box); }
+  const inner = box.querySelector('.mapinner'), ox = inner ? inner.offsetLeft : 0, oy = inner ? inner.offsetTop : 0;
+  const fit = (a, size, view, cur, pad) => {
+    const m = Math.min(pad, (view - size) / 2);
+    if(m <= 0) return a + size/2 - view/2;              // bigger than the view: centre it
+    if(a - m < cur) return a - m;
+    if(a + size + m > cur + view) return a + size + m - view;
+    return cur;
+  };
+  // rooms carry a wall row above them and the hero sprite stands up out of the tile, so allow for that on top
+  const left = fit(ox + here.offsetLeft, here.offsetWidth, box.clientWidth, box.scrollLeft, TPX*3);
+  const top = fit(oy + here.offsetTop - TPX*2, here.offsetHeight + TPX*2, box.clientHeight, box.scrollTop, TPX*3);
+  const L = Math.max(0, Math.min(left, box.scrollWidth - box.clientWidth)), T = Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight));
+  if(!smooth || window.__fast){ mapGlide = null; box.scrollLeft = L; box.scrollTop = T; return; }
+  // our own glide rather than the browser's smooth scroll, which a re-render mid-move can cancel and leave short
+  const going = mapGlide && mapGlide.box === box; mapGlide = {box, L, T};
+  if(!going) requestAnimationFrame(glideMap);
+}
+let mapGlide = null;
+function glideMap(){
+  const g = mapGlide; if(!g || !g.box.isConnected){ mapGlide = null; return; }
+  const b = g.box, dl = g.L - b.scrollLeft, dt = g.T - b.scrollTop;
+  if(Math.abs(dl) < 1.5 && Math.abs(dt) < 1.5){ b.scrollLeft = g.L; b.scrollTop = g.T; mapGlide = null; return; }
+  b.scrollLeft += dl * .22 + Math.sign(dl); b.scrollTop += dt * .22 + Math.sign(dt);
+  requestAnimationFrame(glideMap);
+}
+/* Once every room on the floor has been walked and the stairs are reachable through safe rooms, you can walk straight there. */
+function fastStairs(fl){
+  const s = Object.keys(fl.rooms).find(k => fl.rooms[k].t === 'stairs');
+  if(!s || s === fl.cur || pending(fl.rooms[fl.cur]) || !Object.keys(fl.rooms).every(k => fl.visited[k])) return null;
+  const {par} = bfsRooms(fl, fl.cur, n => n === s || (fl.visited[n] && !pending(fl.rooms[n])));
+  return par[s] || neighbors(fl, fl.cur).includes(s) ? s : null;
 }
 
 /* ---------- the room you're in ---------- */
@@ -5592,6 +5625,11 @@ function roomPanel(){
       if(rm.done){ text = text || 'Picked clean.'; }
       else { text = text || `Your quest needs ${MATS[rm.mat].name}. Searching here could turn up several, if nothing wakes up.`; acts = `<button class="btn primary span2" data-act="harvest">Search it</button>`; }
       break;
+  }
+  if(fastStairs(fl)){   // the floor is fully walked: offer the stairs, beside the room's own button if it has one
+    const ft = `<button class="btn" data-act="fastStairs">Fast travel to stairs</button>`;
+    if(!acts) acts = ft.replace('class="btn"', 'class="btn span2"');
+    else if((acts.match(/<button/g) || []).length === 1) acts = acts.replace(/ span2/, '') + ft;
   }
   if(!acts) acts = `<div class="idle">Tap a connected room to move</div>`;
   const rar = rm.t==='mon' && !rm.done ? 'r-'+rm.m.rarity : '';
@@ -6572,6 +6610,7 @@ const ACT = {
     goDeeper(); },
   descendAnyway: () => { const r = R(); r.wayOk = r.wayOk || {}; r.wayOk[r.depth] = 1; goDeeper(); },
   goRoom: a => goRoom(a),
+  fastStairs: () => { const r = R(), k = r && fastStairs(r.floor); if(k) goRoom(k); },
   fightRoom: () => { const r = R(); if(r && r.floor.rooms[r.floor.cur].t==='mon') startEncounter(r.floor.cur); },
   retreat: () => retreat(),
   disarm: () => disarm(), pzOpen: () => pzOpen(), pz: a => pzAct(a),
