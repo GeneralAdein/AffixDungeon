@@ -19,6 +19,7 @@ who = sys.argv[1]; keys = FRAMES[who]
 a = np.asarray(Image.open(f'source-art/townsfolk/{who}.png').convert('RGB'))
 bg = a[5, 5].astype(int)
 fg = np.abs(a.astype(int) - bg).sum(2) > 30
+fg = ndimage.binary_fill_holes(ndimage.binary_closing(fg, np.ones((9, 9))))   # dark hair against the dark sheet can split a portrait
 lab, n = ndimage.label(fg)
 boxes = [sl for sl in ndimage.find_objects(lab) if sl[0].stop - sl[0].start > 100 and sl[1].stop - sl[1].start > 100]
 assert len(boxes) == len(keys), f'found {len(boxes)} portraits, expected {len(keys)}'
