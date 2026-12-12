@@ -2588,10 +2588,15 @@ function baseStats(it){
 }
 function itemStats(it){
   const s = baseStats(it), sc = itemScale(it);
-  if(it.pre) applyMods(s, IPRE[it.pre], sc);
-  if(it.suf) applyMods(s, ISUF[it.suf], sc);
-  if(it.leg) applyMods(s, LEGENDS[it.leg].mods);
+  const mods = [it.pre && [IPRE[it.pre], sc], it.suf && [ISUF[it.suf], sc], it.leg && [LEGENDS[it.leg].mods, 1]].filter(Boolean);
+  // the same item with only the flat parts of its affixes, to check the percentage parts against
+  const flat = Object.assign({}, s); for(const [a, x] of mods) applyMods(flat, Object.assign({}, a, {mul:null}), x);
+  for(const [a, x] of mods) applyMods(s, a, x);
   for(const k in s) if(typeof s[k] === 'number') s[k] = Math.round(s[k]);
+  // on small numbers a percentage can round away to nothing (Sturdy on 1-defence gloves): make it count for at least 1
+  const net = {}; for(const [a] of mods) for(const k in (a.mul||{})) net[k] = (net[k]||1) * a.mul[k];
+  for(const k in net){ if(typeof s[k] !== 'number' || !(flat[k] > 0) || net[k] === 1) continue; const f = Math.round(flat[k]);
+    if(net[k] > 1 && s[k] <= f) s[k] = f + 1; else if(net[k] < 1 && s[k] >= f && f > 0) s[k] = f - 1; }
   return s;
 }
 /* ============ attributes and the stat ledger ============
