@@ -2924,6 +2924,15 @@ const QUEST_MATS = {
   apothecary:['silk','venom','spore','tail','stinger','ecto','gel','brimstone','ichor'],
   smithy:['chitin','insignia','tusk','pelt','scale','core','shard','tooth']
 };
+/* A "Slay 4 Rats" quest counts every kind of rat: monsters of the same family whose name ends the same way
+   (Black Rat, Giant Rat, Plague Rat...), so a kill that looks like the target always counts. */
+const kinCache = {};
+function questKin(k){
+  if(kinCache[k]) return kinCache[k]; const M = MONSTERS[k]; if(!M) return [k];
+  const last = n => n.split(' ').pop();
+  return kinCache[k] = Object.keys(MONSTERS).filter(x => x === k || (MONSTERS[x].fam === M.fam && last(MONSTERS[x].name) === last(M.name) && !MONSTERS[x].boss && MONSTERS[x].w !== 0));
+}
+const kinKills = (kills, k) => questKin(k).reduce((a, x) => a + (kills[x]||0), 0);
 function questDepth(){ return Math.max(1, Math.min(S.hero.lvl, Math.max(S.hero.deepest||1, 1))); }
 function spawnShare(d){
   const pool = Object.keys(MONSTERS).filter(k => MONSTERS[k].min <= d), w = pool.map(k => spawnWeight(k, d, true)), t = w.reduce((a,b)=>a+b, 0), P = {};
@@ -2936,7 +2945,7 @@ function genQuest(b, diff){
   const killBase = (filter, fallback) => {
     const c = Object.keys(P).filter(k => filter(MONSTERS[k]) && P[k] >= .015);
     if(!c.length) return fallback();
-    const k = weighted(c.map(k => ({k, w:P[k]*P[k]}))).k, need = Math.max(2, Math.round(F*boosted(P[k], 3)));   // favour common monsters
+    const k = weighted(c.map(k => ({k, w:P[k]*P[k]}))).k, kinP = questKin(k).reduce((a, x) => a + (P[x]||0), 0), need = Math.max(2, Math.round(F*boosted(kinP, 3)));   // favour common monsters
     return {kind:'kill', target:k, need, label:`Slay ${need} ${plural(MONSTERS[k].name)}`};
   };
   const killFam = (fams, name) => { const need = Math.max(3, Math.round(F*boosted(famShare(fams), 2))); return {kind:'killfam', target:fams, need, label:`Slay ${need} ${name}`}; };
@@ -2971,7 +2980,7 @@ function questBoost(k){
   if(!S || !S.quests) return 1;
   const q = activeQuests()[0]; if(!q) return 1;
   const fam = MONSTERS[k].fam;
-  if(q.kind==='kill') return q.target===k ? 3 : 1;
+  if(q.kind==='kill') return questKin(q.target).includes(k) ? 3 : 1;
   if(q.kind==='killfam') return q.target.includes(fam) ? 2 : 1;
   if(q.kind==='gather') return MATS[q.target].fams.includes(fam) ? 2 : 1;
   return 1;
@@ -3035,7 +3044,7 @@ function bankRun(){
   const gold = Math.max(0, S.hero.gold - t.gold0);
   for(const q of activeQuests()){
     const before = q.have;
-    if(q.kind==='kill') q.have += t.kills[q.target] || 0;
+    if(q.kind==='kill') q.have += kinKills(t.kills, q.target);
     if(q.kind==='killfam') q.have += Object.entries(t.kills).filter(([k]) => q.target.includes(MONSTERS[k].fam)).reduce((a,[,c]) => a+c, 0);
     if(q.kind==='rooms') q.have += t.rooms;
     if(q.kind==='gold') q.have = Math.max(q.have, gold);
@@ -4643,6 +4652,7 @@ function dungeonView(){
         <h2>${chest ? 'Treasure' : 'Victory'}</h2><p class="lead">${chest ? (rw.trap || 'You pry the chest open.') : `${article(rw.name)} ${rw.name} falls.`}</p>
         <p class="gains">${chest ? '' : `<span class="up">+${rw.xp} experience</span>`}${rw.mat ? `<span class="up">+1 ${MATS[rw.mat].name}</span>` : ''}<span class="price"><span class="coin"></span>+${rw.gold} gold</span></p>
         ${rw.key ? `<div class="matrow"><span class="mgem"></span><span><b>The vault key</b><br><span class="sub">Find the locked vault on this floor and open it.</span></span></div>` : ''}
+        ${rw.qnote ? `<p class="sub qnote">${rw.qnote}</p>` : ''}
         ${rw.mat ? `<div class="matrow"><span class="mgem"></span><span><b>+1 ${MATS[rw.mat].name}</b><br><span class="sub">Goes to your materials pouch for quests. It doesn’t use bag space.</span></span></div>` : ''}
         ${n ? `<h3 class="section-h">Loot</h3><p class="sub" style="margin-bottom:6px">${n} item${n===1?'':'s'} ${chest?'inside':'dropped'}. Tap one to compare it with your gear.</p><div class="rows">${lootList}</div>`
             : `<div class="noloot">${r.tookAll ? 'Nothing left on the ground.' : 'No loot this time.'}</div>`}
@@ -6357,6 +6367,11 @@ function victory(){
   if(m.stolen) toast(`You got back the ${m.stolen} gold it stole.`);
   S.hero.gold += gold;
   r.reward = {kind:'kill', xp, gold, name:monName(m), mat:trackKill(m), key:!!m.key};
+  { const q = activeQuests()[0];   // say on the loot screen when a kill counted toward the quest, or a quest drop didn't come
+    if(q && questPred(q) && questPred(q)(m.base)){
+      if(q.kind === 'gather' && !r.reward.mat) r.reward.qnote = `No ${MATS[q.target].name} on this one (they drop about half the time).`;
+      else { const short = q.kind==='kill' ? plural(MONSTERS[q.target].name) : q.kind==='killfam' ? 'targets' : (MATS[q.target].plural || MATS[q.target].name+'s');
+        r.reward.qnote = `Quest: ${Math.min(q.need, questProgress(q) + runQuestCount(q))}/${q.need} ${short} (counts once you’re home alive).`; } } }
   if(m.key && r.floor) r.floor.hasKey = true;
   if(r.monKey && r.floor && r.floor.rooms[r.monKey]){ const rm = r.floor.rooms[r.monKey]; rm.done = true; delete rm.m; r.monKey = null; }
   r.tookAll = false;
@@ -7290,7 +7305,7 @@ function shareAt(d){ return SHARE_CACHE[d] || (SHARE_CACHE[d] = spawnShare(d)); 
 const GUIDE_MAX = () => Math.max(35, (S.hero.deepest||1) + 6);
 /* which monsters count toward a quest */
 function questPred(q){
-  if(q.kind==='kill') return k => k === q.target;
+  if(q.kind==='kill') return k => questKin(q.target).includes(k);
   if(q.kind==='killfam') return k => q.target.includes(MONSTERS[k].fam);
   if(q.kind==='gather') return k => MATS[q.target].fams.includes(MONSTERS[k].fam);
   return null;
@@ -7315,7 +7330,7 @@ function questHere(q, d){
 }
 function runQuestCount(q){
   const t = S.run && S.run.track; if(!t) return 0;
-  if(q.kind==='kill') return t.kills[q.target] || 0;
+  if(q.kind==='kill') return kinKills(t.kills, q.target);
   if(q.kind==='killfam') return Object.entries(t.kills).filter(([k]) => q.target.includes(MONSTERS[k].fam)).reduce((a,[,c]) => a+c, 0);
   if(q.kind==='gather') return t.mats[q.target] || 0;
   if(q.kind==='rooms') return t.rooms || 0;
@@ -7330,7 +7345,7 @@ function questGuideSheet(b, id){
     const span = floorSpan(pred), bo = qBoost(q), drop = q.kind==='gather';
     const keys = Object.keys(MONSTERS).filter(pred);
     const rows = keys.map(k => ({k, sp: floorSpan(x => x===k)})).filter(x => x.sp).sort((a,b) => a.sp.best - b.sp.best || b.sp.peak - a.sp.peak);
-    const what = drop ? `${MATS[q.target].name} drops from ${MATS[q.target].fams.map(f => FAMILY[f] ? FAMILY[f].name : f).join(', ')} monsters (half the time${q.status==='active' ? '' : ', once you’ve accepted the quest'}).` : q.kind==='kill' ? `Only ${MONSTERS[q.target].name} counts.` : `Any of these counts.`;
+    const what = drop ? `${MATS[q.target].name} drops from ${MATS[q.target].fams.map(f => FAMILY[f] ? FAMILY[f].name : f).join(', ')} monsters (half the time${q.status==='active' ? '' : ', once you’ve accepted the quest'}).` : q.kind==='kill' ? (questKin(q.target).length > 1 ? `Any of these counts: ${questKin(q.target).map(x => MONSTERS[x].name).join(', ')}.` : `Only ${MONSTERS[q.target].name} counts.`) : `Any of these counts.`;
     body += `<p class="lead" style="margin-top:6px">${what}</p>`;
     if(span){
       const bestP = boosted(span.sh[span.best], bo) * (drop ? .5 : 1);
