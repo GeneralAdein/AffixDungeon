@@ -2542,7 +2542,7 @@ const TIER_MID = {hp:34, atk:9, def:3};
 const OVER_K = .13;   // the most each level over yours can add to a monster's health and damage, once you're level 20+   // the common middle every monster's base stats are pulled toward
 // magic goes through most armor, both ways: against spellcasting monsters' attacks and staff hits, armor counts for only this much
 // balance knobs for the deep floors, in one place
-const BAL = {magicArmor:.35, deepFrom:12, deepHp:.03, deepAtk:.01, doomLvl:1, cursedHp:1.5, cursedAtk:1.25, doom2From:40, teemLvl:1, ravenHp:1.25, starveHeal:.7, bossDeep:.11};
+const BAL = {magicArmor:.35, deepFrom:12, deepHp:.03, deepAtk:.01, doomLvl:1, cursedHp:1.5, cursedAtk:1.25, doom2From:40, teemLvl:1, ravenHp:1.25, starveHeal:.7, bossDeep:.11, potionDrop:1, scrollDrop:1};
 const pctUp = x => '+' + Math.round((x - 1)*100) + '%';
 const lvlWord = n => ['no','one','two','three','four','five'][n] || n;
 function monStats(m){
@@ -2795,7 +2795,7 @@ function genMonster(depth, champion, opts={}){
 const KIND_WEIGHTS = [{k:'weapon',w:20},{k:'shield',w:7},{k:'head',w:8},{k:'body',w:10},{k:'hands',w:6},{k:'feet',w:6},{k:'neck',w:4},{k:'ring',w:5},{k:'potion',w:22},{k:'scroll',w:12}];
 function genItem(level, kind){
   const ilvl = Math.max(1, level + (S && S.run && S.run.abyss ? ABYSS_ITEM : 0));
-  if(!kind) kind = weighted(KIND_WEIGHTS).k;
+  if(!kind) kind = weighted(KIND_WEIGHTS.map(x => x.k==='potion' ? {k:x.k, w:x.w*BAL.potionDrop} : x.k==='scroll' ? {k:x.k, w:x.w*BAL.scrollDrop} : x)).k;
   const bases = Object.keys(IBASE).filter(k => IBASE[k].kind===kind && IBASE[k].min <= ilvl && !IBASE[k].brew);
   const base = pick(bases), b = IBASE[base];
   const rarity = b.noAffix ? 'normal' : rollRarity(ilvl);
@@ -6400,7 +6400,7 @@ function victory(){
   const ch = .45 + (m.rarity==='magic'?.15:m.rarity==='rare'?.35:0) + (m.champion?.3:0);
   if(Math.random() < ch) items.push(genItem(m.lvl));
   if((m.rarity==='rare'||m.champion) && Math.random() < .55) items.push(genItem(m.lvl+1));
-  if(Math.random() < .14) items.push(genItem(m.lvl,'potion'));
+  if(Math.random() < .14*BAL.potionDrop) items.push(genItem(m.lvl,'potion'));
   if(heroTal().extraDrop && Math.random() < .25) items.push(genItem(m.lvl));
   if(m.elite) items.unshift(rareItem(m.lvl + 1));
   if(m.boss){ items.unshift(rareItem(m.lvl + 2), rareItem(m.lvl + 2));
