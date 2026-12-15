@@ -1306,7 +1306,7 @@ const MONSTERS = {
   /* ---- the eight bosses that guard every 10th floor (never spawn on their own) ---- */
   gristlejaw:{w:0,boss:{hp:3.4,atk:.85,title:'Ratbane'},short:'Gristlejaw',name:'Gristlejaw, the Rat King',fam:'rodent',hp:100,atk:18,def:9,spd:105,xp:90,gold:100,min:10,flavor:'King of everything that scurries, crowned with a ring he gnawed off a merchant’s finger.'},
   motherweave:{w:0,boss:{hp:4.2,atk:.82,title:'Webcutter'},short:'Mother Weave',name:'Mother Weave',fam:'spider',hp:150,atk:22,def:12,spd:100,xp:90,gold:100,min:20,flavor:'The spider every other spider came from. Her web fills the whole floor, and she feels every step you take on it.'},
-  varric:{w:0,boss:{hp:5.5,atk:1.2,title:'Oathkeeper'},short:'Sir Varric',name:'Sir Varric the Unburied',fam:'warrior',type:'humanoid',hp:150,atk:22,def:12,spd:95,xp:90,gold:100,min:30,flavor:'A captain who swore never to retreat. He kept that oath long after he died.'},
+  varric:{w:0,boss:{hp:5.5,atk:1,title:'Oathkeeper'},short:'Sir Varric',name:'Sir Varric the Unburied',fam:'warrior',type:'humanoid',hp:150,atk:22,def:12,spd:95,xp:90,gold:100,min:30,flavor:'A captain who swore never to retreat. He kept that oath long after he died.'},
   kalzir:{w:0,boss:{hp:5.0,atk:.95,title:'Wyrmslayer'},short:'Kalzir',name:'Kalzir, the Forge-Wyrm',fam:'dragon',type:'dragon',el:'fire',hp:150,atk:22,def:12,spd:100,xp:90,gold:100,min:40,flavor:'A dragon that nests in a dwarven forge and sleeps on everything the forge ever made.'},
   drownedbishop:{w:0,boss:{hp:5.0,atk:1.1,title:'Lightbringer'},short:'the Drowned Bishop',name:'The Drowned Bishop',fam:'undead',hp:150,atk:22,def:12,spd:95,xp:90,gold:100,min:50,flavor:'The temple’s first bishop, who walked into the dark to bless it. The dark kept him.'},
   goldenshade:{w:0,boss:{hp:4.2,atk:.85,title:'Debtcollector'},short:'the Golden Shade',name:'The Golden Shade',fam:'spirit',dodge:25,hp:150,atk:22,def:12,spd:110,xp:90,gold:100,min:60,flavor:'The ghost of the bank’s founder, still counting coins that were never his.'},
@@ -2541,8 +2541,10 @@ const TIER_REF = {hp:[0,14,19,26,29,39,43,64,93,98,100,125,150], atk:[0,4,5,7,9,
 const TIER_MID = {hp:34, atk:9, def:3};
 const OVER_K = .13;   // the most each level over yours can add to a monster's health and damage, once you're level 20+   // the common middle every monster's base stats are pulled toward
 // magic goes through most armor, both ways: against spellcasting monsters' attacks and staff hits, armor counts for only this much
-const MAGIC_ARMOR = .35;
-const DEEP_FROM = 12, DEEP_HP = .06, DEEP_ATK = .02;
+// balance knobs for the deep floors, in one place
+const BAL = {magicArmor:.35, deepFrom:12, deepHp:.03, deepAtk:.01, doomLvl:1, cursedHp:1.5, cursedAtk:1.25, doom2From:40, teemLvl:1, ravenHp:1.25, starveHeal:.7, bossDeep:.11};
+const pctUp = x => '+' + Math.round((x - 1)*100) + '%';
+const lvlWord = n => ['no','one','two','three','four','five'][n] || n;
 function monStats(m){
   const b = MONSTERS[m.base], L = m.lvl;
   const s = {hp:b.hp*(1+.3*(L-1)), atk:b.atk*(1+.2*(L-1)), def:b.def*(1+.2*(L-1))+(L-1)*.4, spd:b.spd, dodge:b.dodge||0, crit:5, acc:0,
@@ -2562,7 +2564,7 @@ function monStats(m){
     // faster than linearly (attribute points multiply ever-better weapons), so plain level growth falls behind.
     // It follows the floor, not the monster's level, so a doom's or champion's bonus levels don't stack on top.
     const run = typeof S !== 'undefined' && S && S.run, D = run && run.depth ? run.depth + (run.abyss ? ABYSS_LVL : 0) + 1 : L;
-    const d = Math.max(0, Math.min(L, D) - DEEP_FROM); s.hp *= 1 + DEEP_HP*d; s.atk *= 1 + DEEP_ATK*d;
+    const d = Math.max(0, Math.min(L, D) - BAL.deepFrom); s.hp *= 1 + BAL.deepHp*d; s.atk *= 1 + BAL.deepAtk*d;
   }
   { // past level 14, each level a monster has over you adds extra health and damage, so going deeper than
     // your level stays dangerous at high levels too (plain level growth adds less and less per level)
@@ -2572,11 +2574,11 @@ function monStats(m){
   if(m.pre) applyMods(s, MPRE[m.pre]);
   if(m.suf) applyMods(s, MSUF[m.suf]);
   if(m.champion){ s.hp *= 1.35; s.atk *= 1.15; s.xp *= 1.8; s.gold *= 1.8; }
-  if(m.boss && b.boss){ const deep = Math.max(0, (m.lvl - 20)/10);   // heroes outgrow deep monsters, so deeper bosses grow faster
-    s.hp *= b.boss.hp*(1 + .22*deep); s.atk *= b.boss.atk*(1 + .22*deep); s.xp *= 6; s.gold *= 6; }
-  if(m.cursed){ s.hp *= 2; s.atk *= 1.5; s.xp *= 2; s.gold *= 2; }
+  if(m.boss && b.boss){ const deep = Math.max(0, (m.lvl - 20)/10);   // deeper bosses grow a little faster (on top of the deep growth every monster gets)
+    s.hp *= b.boss.hp*(1 + BAL.bossDeep*deep); s.atk *= b.boss.atk*(1 + BAL.bossDeep*deep); s.xp *= 6; s.gold *= 6; }
+  if(m.cursed){ s.hp *= BAL.cursedHp; s.atk *= BAL.cursedAtk; s.xp *= 2; s.gold *= 2; }
   if(m.lightless){ s.dodge = (s.dodge||0) + 12; s.atk *= 1.25; }
-  if(m.ravenous){ s.hp *= 1.4; }
+  if(m.ravenous){ s.hp *= BAL.ravenHp; }
   if(m.elite){ s.hp *= 1.4; s.atk *= 1.15; s.xp *= 2; s.gold *= 2; }
   s.hp = Math.max(1, Math.round(s.hp)); s.crit = Math.max(0, s.crit);
   const tr = TRAITS[b.trait]; if(tr){ applyMods(s, tr); if(tr.set) Object.assign(s, tr.set); }
@@ -4990,7 +4992,7 @@ function monPanel(m, tags){
   const b = MONSTERS[m.base], ms = monStats(m), tr = TRAITS[b.trait];
   const sec = [];
   if(m.champion) sec.push(`<div class="psec"><b class="champ">Champion</b><ul><li class="down">+35% HP</li><li class="down">+15% Dmg</li></ul></div>`);
-  if(m.cursed) sec.push(`<div class="psec"><b class="down">Cursed</b><ul><li class="down">+100% HP</li><li class="down">+50% Dmg</li></ul></div>`);
+  if(m.cursed) sec.push(`<div class="psec"><b class="down">Cursed</b><ul><li class="down">${pctUp(BAL.cursedHp)} HP</li><li class="down">${pctUp(BAL.cursedAtk)} Dmg</li></ul></div>`);
   if(m.elite) sec.push(`<div class="psec"><b class="champ">Elite</b><ul><li class="down">+40% HP</li><li class="down">+15% Dmg</li><li class="up">Rare drop</li></ul></div>`);
   if(m.key) sec.push(`<div class="psec"><b class="champ">Key carrier</b><ul><li class="up">Drops the vault key</li></ul></div>`);
   { const ma = mastery(m.base); if(ma.dmg) sec.push(`<div class="psec"><b class="up">Mastery</b><ul><li class="up">+${ma.dmg}% Dmg to it</li>${ma.guard ? `<li class="up">−${ma.guard}% Dmg from it</li>` : ''}</ul></div>`); }
@@ -5034,7 +5036,7 @@ function affixOverlay(m){
   const add = (title, cls, body, n) => { box.push(`<div class="ao"><b class="${cls}">${title}</b>${body}</div>`); lines += n; };
   const count = a => (a.mul ? Object.entries(a.mul).filter(([k,v]) => k!=='xp' && Math.round((v-1)*100)).length : 0) + (a.add ? Object.keys(a.add).length : 0) + (a.flag ? a.flag.length : 0);
   if(m.champion) add('Champion', 'afn champ', '<span class="down">+35% HP</span><span class="down">+15% Dmg</span>', 2);
-  if(m.cursed) add('Cursed', 'afn champ', '<span class="down">+100% HP</span><span class="down">+50% Dmg</span>', 2);
+  if(m.cursed) add('Cursed', 'afn champ', `<span class="down">${pctUp(BAL.cursedHp)} HP</span><span class="down">${pctUp(BAL.cursedAtk)} Dmg</span>`, 2);
   const tr = TRAITS[MONSTERS[m.base].trait]; if(tr) add(tr.name, 'afn trait', `<span class="${tr.good?'up':'down'}">${tr.short}</span>`, 1);
   if(m.pre) add(MPRE[m.pre].name, 'afx', affixShort(MPRE[m.pre]), count(MPRE[m.pre]));
   if(m.suf) add(MSUF[m.suf].name, 'afx', affixShort(MSUF[m.suf]), count(MSUF[m.suf]));
@@ -5270,12 +5272,12 @@ function floorName(fl, depth){
 }
 /* Dooms: harsh modifiers that always hit every 10th floor, on top of the run's own affixes. */
 const FDOOM = {
-  cursed:{name:'Cursed', desc:'Every monster has double health and hits 50% harder.'},
+  cursed:{name:'Cursed', desc:`Every monster has ${Math.round((BAL.cursedHp-1)*100)}% more health and hits ${Math.round((BAL.cursedAtk-1)*100)}% harder.`},
   lightless:{name:'Lightless', desc:'Every monster strikes first, hits 25% harder and dodges more. No campfires or shrines.'},
-  teeming:{name:'Teeming', desc:'Monsters fill twice as many rooms and are three levels higher.'},
-  starving:{name:'Starving', desc:'Ravenous monsters have 40% more health. Potions and healing scrolls heal half as much. No campfires or shrines.'}
+  teeming:{name:'Teeming', desc:`Monsters fill twice as many rooms and are ${lvlWord(BAL.teemLvl)} level${BAL.teemLvl===1?'':'s'} higher.`},
+  starving:{name:'Starving', desc:`Ravenous monsters have ${Math.round((BAL.ravenHp-1)*100)}% more health. Potions and healing scrolls heal ${Math.round((1-BAL.starveHeal)*100)}% less. No campfires or shrines.`}
 };
-/* every 10th floor: one doom, and from floor 30 on, two. Doom floors also always have a champion on the stairs. */
+/* every 10th floor: one doom, and from floor 40 on (BAL.doom2From), two. Doom floors also always have a champion on the stairs. */
 const hasDoom = (fl, id) => !!fl && (fl.doom === id || fl.doom2 === id);
 const doomFloor = d => d % 10 === 0;
 function rollRunAffixes(r){
@@ -5294,7 +5296,7 @@ function genFloor(depth){
   // the dungeon's prefix and suffix are rolled once per run and hold for every floor
   const run = R(); if(run){ fl.pre = run.fpre || null; fl.suf = run.fsuf || null; }
   // every 10th floor always carries a doom
-  if(doomFloor(depth)){ const ds = shuffle(Object.keys(FDOOM)); fl.doom = ds[0]; if(depth >= 30) fl.doom2 = ds[1]; }
+  if(doomFloor(depth)){ const ds = shuffle(Object.keys(FDOOM)); fl.doom = ds[0]; if(depth >= BAL.doom2From) fl.doom2 = ds[1]; }
   const want = Math.round(clamp(12 + depth*1.5, 12, 27));
   const add = (x,y) => { const k = key(x,y); fl.rooms[k] = {x, y, t:'empty'}; return k; };
   const link = (a,b) => { const l = a < b ? a+'|'+b : b+'|'+a; if(!fl.links.includes(l)) fl.links.push(l); };
@@ -5325,7 +5327,7 @@ function genFloor(depth){
   const free = () => shuffle(keys.filter(k => fl.rooms[k].t === 'empty'));
   const leaves = () => shuffle(keys.filter(k => fl.rooms[k].t === 'empty' && neighbors(fl,k).length === 1));
   const set = (k, t, extra={}) => { if(!k) return; Object.assign(fl.rooms[k], {t}, extra); };
-  const monOpts = {fams: fl.pre==='haunted' && Math.random() < .8 ? ['undead','spirit'] : null, lvl: (fl.pre==='ancient' ? 1 : 0) + (fl.doom ? 2 : 0) + (hasDoom(fl,'teeming') ? 3 : 0), cursed: hasDoom(fl,'cursed'), lightless: hasDoom(fl,'lightless'), starving: hasDoom(fl,'starving')};
+  const monOpts = {fams: fl.pre==='haunted' && Math.random() < .8 ? ['undead','spirit'] : null, lvl: (fl.pre==='ancient' ? 1 : 0) + (fl.doom ? BAL.doomLvl : 0) + (hasDoom(fl,'teeming') ? BAL.teemLvl : 0), cursed: hasDoom(fl,'cursed'), lightless: hasDoom(fl,'lightless'), starving: hasDoom(fl,'starving')};
   if(depth % 3 === 0 || doomFloor(depth)){ if(gate && gate !== start) set(gate, 'mon', {m: genBoss(depth) || genMonster(depth, true, monOpts)}); }
   for(let i=0; i<2 + (fl.suf==='riches' ? 2 : 0); i++) set(leaves()[0] || free()[0], 'chest');
   // traps go only where there's a way onward: a trap in a dead end guards nothing
@@ -6033,7 +6035,7 @@ function floorIntro(){
   const fl = r.floor, d = r.depth, notes = [];
   if(fl.doom) notes.push(['doom', FDOOM[fl.doom].name, FDOOM[fl.doom].desc]);
   if(fl.doom2) notes.push(['doom', FDOOM[fl.doom2].name, FDOOM[fl.doom2].desc]);
-  if(fl.doom) notes.push(['doom', 'Doom floor', 'Every monster here is two levels higher, and a champion guards the stairs.']);
+  if(fl.doom) notes.push(['doom', 'Doom floor', `Every monster here is ${lvlWord(BAL.doomLvl)} level${BAL.doomLvl===1?'':'s'} higher, and a champion guards the stairs.`]);
   if(fl.pre) notes.push(['afx', FPRE[fl.pre].name, FPRE[fl.pre].desc]);
   if(fl.suf) notes.push(['afx', FSUF[fl.suf].name, FSUF[fl.suf].desc]);
   for(const b of (r.boons||[])) notes.push(['boon', BOONS[b].name, `${cap(BOONS[b].good)}, but ${BOONS[b].bad}.`]);
@@ -6147,7 +6149,7 @@ function heroStrike(o={}){
   let mult = o.mult || 1;
   if(o.skill || (sure && h.cls==='rogue')) mult *= 1 + (TL.skillDmgPct||0)/100;
   if(o.spell && !hs.magic) mult *= 1 + hs.spell/300;   // a staff already hits with spell power
-  let dmg = calcDmg(heroAtk()*mult, o.pierce ? 0 : monDef()*(hs.magic ? MAGIC_ARMOR : 1));
+  let dmg = calcDmg(heroAtk()*mult, o.pierce ? 0 : monDef()*(hs.magic ? BAL.magicArmor : 1));
   const crit = sure || Math.random()*100 < hs.crit; if(crit) dmg = Math.round(dmg*(1.75 + (TL.critDmg||0)/100));
   if(sure) delete pb.surecrit;
   let bonus = 0;
@@ -6217,7 +6219,7 @@ function monAttack(mult=1, ignoreArmor=false){
   if(Math.random()*100 < hs.dodge - ms.acc){ log(`You dodge ${short(m)}.`); floatNum('Dodged','hero','miss'); return 0; }
   if(ms.execute && S.hero.hp < hs.maxhp*.3){ mult *= 2; log(`${cap(short(m))} sees you falter.`); }
   const taken = (hasBoon('bloodpact') ? 1.15 : 1) * (hasBoon('leech') ? 1.1 : 1) * (1 - mastery(m.base).guard/100) * (1 - (TL.dmgTakenPct||0)/100);
-  let dmg = calcDmgDown(ms.atk*mult*(r.mb.rally?1.3:1)*(r.mb.weak?.7:1)*taken, ignoreArmor ? 0 : heroDef()*(ms.pierce?.5:1)*(ms.magichit?MAGIC_ARMOR:1), armorK(m.lvl));
+  let dmg = calcDmgDown(ms.atk*mult*(r.mb.rally?1.3:1)*(r.mb.weak?.7:1)*taken, ignoreArmor ? 0 : heroDef()*(ms.pierce?.5:1)*(ms.magichit?BAL.magicArmor:1), armorK(m.lvl));
   const crit = Math.random()*100 < ms.crit; if(crit) dmg = Math.floor(dmg*1.5);
   const blocked = Math.random()*100 < hs.block;
   if(blocked){ dmg = Math.max(0, Math.floor(dmg*.3)); if(TL.blockHealPct){ const v = Math.min(hs.maxhp - S.hero.hp, Math.round(hs.maxhp*TL.blockHealPct/100)); if(v > 0){ S.hero.hp += v; floatNum('+'+v,'hero','heal'); } } }
@@ -6495,7 +6497,7 @@ function useItem(id){
   const hs = heroStats();
   if(b.kind==='potion' && (s.throwD || s.sleep)){ throwFlask(it, s); }
   else if(b.kind==='potion'){
-    const starve = (S.run && S.run.floor && hasDoom(S.run.floor,'starving') ? .5 : 1) * (hasBoon('greed') ? .7 : 1);
+    const starve = (S.run && S.run.floor && hasDoom(S.run.floor,'starving') ? BAL.starveHeal : 1) * (hasBoon('greed') ? .7 : 1);
     const amt = Math.max(0, Math.min(Math.round((s.heal||0)*starve*(1 + (heroTal().potionPct||0)/100)), hs.maxhp - h.hp)); h.hp += amt;
     if(s.heal) floatNum('+'+amt,'hero','heal');
     const extra = [];
@@ -6550,7 +6552,7 @@ function readScroll(it, s, inCombat){
       if(backfire){ const bd = Math.round(d*.5); h.hp = Math.max(1, h.hp - bd); floatNum(MINUS+bd,'hero'); ouch(); out.push(`it backfires for ${bd}`); }
       else { d = absorb(Math.round(d*(monStats(m).hide||1))); m.hp -= d; total += d; trackHit(d); if(d>0){ floatNum(d,'mon','crit'); pulse($('#monWrap'),'hit'); } }
     }
-    if(s.healp){ const v = Math.min(hs.maxhp - h.hp, Math.round(hs.maxhp*s.healp/100*mult*(S.run && hasDoom(S.run.floor,'starving') ? .5 : 1))); h.hp += v; floatNum('+'+v,'hero','heal'); if(rep===0) out.push(`you heal ${v}`); }
+    if(s.healp){ const v = Math.min(hs.maxhp - h.hp, Math.round(hs.maxhp*s.healp/100*mult*(S.run && hasDoom(S.run.floor,'starving') ? BAL.starveHeal : 1))); h.hp += v; floatNum('+'+v,'hero','heal'); if(rep===0) out.push(`you heal ${v}`); }
   }
   if(total) out.unshift(`it hits for ${total}`);
   if(m && m.hp > 0){
