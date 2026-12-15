@@ -38,8 +38,8 @@ if '--preview' in sys.argv:
     sh.save(sys.argv[-1]); sys.exit()
 def uri(im):
     b = io.BytesIO(); im.save(b, 'PNG', optimize=True); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
-P = '../index.html'; s = open(P).read()
+import artfiles; s = artfiles.load()   # index.html with the art/ files inlined as data URIs
 i = s.index('const FOLK_ART = ') + len('const FOLK_ART = '); cur, end = json.JSONDecoder().raw_decode(s[i:])
 cur[who] = {k: uri(im) for k, im in out.items()}
 s = s[:i] + json.dumps(cur) + s[i + end:]
-open(P, 'w').write(s); print(who, 'frames:', ' '.join(out))
+artfiles.save(s); print(who, 'frames:', ' '.join(out))

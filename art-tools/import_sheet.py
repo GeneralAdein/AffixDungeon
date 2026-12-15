@@ -114,7 +114,7 @@ if '--preview' in sys.argv:
     for n, key in enumerate(KEYS):
         sh.alpha_composite(out[key].resize((128, 128), Image.NEAREST), ((n % C) * 136 + 4, (n // C) * 136 + 4))
     sh.save(sys.argv[-1]); sys.exit()
-P = '../index.html'; s = open(P).read()
+import artfiles; s = artfiles.load()   # index.html with the art/ files inlined as data URIs
 for key, fr in out.items():
     if key.startswith('_'): continue
     buf = io.BytesIO(); fr.save(buf, 'PNG')
@@ -122,4 +122,4 @@ for key, fr in out.items():
     pat = re.compile(r'("' + re.escape(key) + r'":\s*")data:image/png;base64,[A-Za-z0-9+/=]+(")')
     assert len(pat.findall(s)) == 1, key
     s = pat.sub(lambda mm: mm.group(1) + uri + mm.group(2), s)
-open(P, 'w').write(s); print('patched', len(out))
+artfiles.save(s); print('patched', len(out))

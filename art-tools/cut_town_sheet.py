@@ -12,7 +12,7 @@ KEYS = [['guild', 'temple', 'tavern', 'shop', 'smithy', 'apothecary'], ['yard', 
 COLS = [0, 350, 694, 1050, 1399, 1749, 2103]
 ROWS = [(0, 306), (350, 650)]                       # stops just above each row's label
 a = np.asarray(Image.open(SRC).convert('RGB')).astype(int); bg = a[2:12, 2:12].reshape(-1, 3).mean(0)
-P = '../index.html'; s = open(P).read()
+import artfiles; s = artfiles.load()   # index.html with the art/ files inlined as data URIs
 i = s.index('const USER_ART = ') + len('const USER_ART = '); old, end = json.JSONDecoder().raw_decode(s[i:])
 crops = {}
 for r, row in enumerate(KEYS):
@@ -56,4 +56,4 @@ if '--preview' in sys.argv:
         sh.alpha_composite(p.resize((p.width * Z, p.height * Z), Image.NEAREST), (x, y))
     sh.save(sys.argv[-1]); sys.exit()
 s = s[:i] + json.dumps(out) + s[i + end:]
-open(P, 'w').write(s); print('USER_ART rewritten:', len(out))
+artfiles.save(s); print('USER_ART rewritten:', len(out))

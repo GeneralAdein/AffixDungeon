@@ -4,7 +4,9 @@ A mobile-first, 8-bit roguelite dungeon crawler that runs in the browser. Every 
 
 ## Play it
 
-Open `index.html` in any modern browser. It's a single self-contained file: no build step, no server, no dependencies. Your progress saves in the browser's local storage.
+Open `index.html` in any modern browser, with the `art/` folder next to it. There's no build step, no server and no dependencies. The page itself is small (about 0.7 MB) and loads fast on a phone; the pixel art (427 PNGs in `art/`) loads as it's needed and the rest downloads quietly in the background once the game is up. Your progress saves in the browser's local storage.
+
+Need one file to pass around? `python3 art-tools/artfiles.py --inline affix-deep.html` writes a single self-contained copy with all the art embedded.
 
 ### Host it free on GitHub Pages
 
@@ -51,8 +53,10 @@ Open `index.html` in any modern browser. It's a single self-contained file: no b
 ## Project layout
 
 ```
-index.html          The whole game: HTML, CSS, JavaScript and embedded pixel art
+index.html          The whole game: HTML, CSS and JavaScript
+art/                All the pixel art as PNGs (monsters/, townsfolk/<who>/, town/, objects/, ...)
 art-tools/          Python scripts that generate the 48x48 monster sprites
+  artfiles.py       Moves art between index.html and art/ (see Making sprites)
   pxlib.py          Shape masks, shading, outlines and sprite-sheet helpers
   monsters.py       Original fantasy monsters (also revise.py, final.py)
   bears.py, bugs.py, ratsnakes.py, ants.py
@@ -97,6 +101,6 @@ pip install -r requirements.txt
 python dragons.py        # writes dragons.png (preview sheet) and dragons.json
 ```
 
-Each script writes a preview sheet (`.png`) and a JSON file of base64 PNG data URIs. Paste those entries into the `ART` object in `index.html`. Set `pxlib.FLAT['on'] = True` (as `humans.py`, `newfolk.py` and `dragons.py` do) for the flatter, hand-drawn look.
+Each script writes a preview sheet (`.png`) and a JSON file of base64 PNG data URIs. Paste those entries into the `ART` object in `index.html`, then run `python3 artfiles.py`: it writes every data URI left in `index.html` out to a PNG under `art/` (named after its key, such as `art/monsters/rat.png`), swaps in the file's path with a `?v=` tag so browsers pick up the change, and deletes art files nothing uses any more. The import scripts (`import_sheet.py`, `import_folk.py`, `cut_town_sheet.py`, `patch_monster.py`) do this for you. Set `pxlib.FLAT['on'] = True` (as `humans.py`, `newfolk.py` and `dragons.py` do) for the flatter, hand-drawn look.
 
-Any sprite can also be swapped for your own 48x48 PNG by replacing its data URI.
+Any sprite can also be swapped for your own 48x48 PNG: overwrite its file in `art/`, then run `python3 art-tools/artfiles.py` so its `?v=` tag updates.

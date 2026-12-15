@@ -6,7 +6,7 @@ import sys, json, base64, io, math
 from PIL import Image, ImageDraw, ImageFont
 import numpy as np
 OUT = sys.argv[1]
-s = open('../index.html').read()
+import artfiles; s = artfiles.load()   # index.html with the art/ files inlined as data URIs
 def obj(name):
     i = s.index('const ' + name + ' = ') + len('const ' + name + ' = ')
     return json.JSONDecoder().raw_decode(s[i:])[0]
