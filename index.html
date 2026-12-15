@@ -2542,7 +2542,7 @@ const TIER_MID = {hp:34, atk:9, def:3};
 const OVER_K = .13;   // the most each level over yours can add to a monster's health and damage, once you're level 20+   // the common middle every monster's base stats are pulled toward
 // magic goes through most armor, both ways: against spellcasting monsters' attacks and staff hits, armor counts for only this much
 // balance knobs for the deep floors, in one place
-const BAL = {magicArmor:.35, deepFrom:12, deepHp:.03, deepAtk:.01, doomLvl:1, cursedHp:1.5, cursedAtk:1.25, doom2From:40, teemLvl:1, ravenHp:1.25, starveHeal:.7, bossDeep:.11, potionDrop:1, scrollDrop:1};
+const BAL = {magicArmor:.35, deepFrom:12, deepHp:.03, deepAtk:.01, doomLvl:1, cursedHp:1.5, cursedAtk:1.25, doom2From:40, teemLvl:1, ravenHp:1.25, starveHeal:.7, bossDeep:.11, potionDrop:.5, scrollDrop:.5, shopStaples:2, goldTaper:.12};
 const pctUp = x => '+' + Math.round((x - 1)*100) + '%';
 const lvlWord = n => ['no','one','two','three','four','five'][n] || n;
 function monStats(m){
@@ -2566,6 +2566,8 @@ function monStats(m){
     const run = typeof S !== 'undefined' && S && S.run, D = run && run.depth ? run.depth + (run.abyss ? ABYSS_LVL : 0) + 1 : L;
     const d = Math.max(0, Math.min(L, D) - BAL.deepFrom); s.hp *= 1 + BAL.deepHp*d; s.atk *= 1 + BAL.deepAtk*d;
   }
+  // gold tapers with depth so it keeps pace with prices (which grow far slower than monster gold did)
+  s.gold /= 1 + BAL.goldTaper*Math.max(0, L - 5);
   { // past level 14, each level a monster has over you adds extra health and damage, so going deeper than
     // your level stays dangerous at high levels too (plain level growth adds less and less per level)
     const H = (typeof S !== 'undefined' && S && S.hero) ? S.hero.lvl : L, over = L - H, k = clamp(.025*(H - 14), 0, OVER_K);
@@ -2795,7 +2797,7 @@ function genMonster(depth, champion, opts={}){
 const KIND_WEIGHTS = [{k:'weapon',w:20},{k:'shield',w:7},{k:'head',w:8},{k:'body',w:10},{k:'hands',w:6},{k:'feet',w:6},{k:'neck',w:4},{k:'ring',w:5},{k:'potion',w:22},{k:'scroll',w:12}];
 function genItem(level, kind){
   const ilvl = Math.max(1, level + (S && S.run && S.run.abyss ? ABYSS_ITEM : 0));
-  if(!kind) kind = weighted(KIND_WEIGHTS.map(x => x.k==='potion' ? {k:x.k, w:x.w*BAL.potionDrop} : x.k==='scroll' ? {k:x.k, w:x.w*BAL.scrollDrop} : x)).k;
+  if(!kind) kind = weighted(KIND_WEIGHTS).k;
   const bases = Object.keys(IBASE).filter(k => IBASE[k].kind===kind && IBASE[k].min <= ilvl && !IBASE[k].brew);
   const base = pick(bases), b = IBASE[base];
   const rarity = b.noAffix ? 'normal' : rollRarity(ilvl);
@@ -2809,15 +2811,25 @@ function genItem(level, kind){
   }
   return mk(base, ilvl, pre, suf);
 }
+/* a random drop from a monster or chest: potions and scrolls only turn up some of the time (BAL.potionDrop,
+   BAL.scrollDrop); the rest are simply not there, rather than turning into gear or gold */
+function dropItem(level){
+  const it = genItem(level), k = IBASE[it.base].kind;
+  if(k==='potion' && Math.random() >= BAL.potionDrop) return null;
+  if(k==='scroll' && Math.random() >= BAL.scrollDrop) return null;
+  return it;
+}
 function shopLvl(){ return Math.max(1, S.hero.deepest||1); }
 function genShop(){
   const L = shopLvl(), items = [];
   const kinds = ['weapon','weapon','shield','head','body','body','hands','feet','neck','ring'];
   const sm = perk('favor');
   for(let i=0;i<8;i++) items.push(genItem(L + sm + pick([-1,0,0,1]), pick(kinds)));
-  return {items};
+  return {items, stock:Object.fromEntries(STAPLES.map(b => [b, BAL.shopStaples]))};
 }
 const STAPLES = ['potion','mending','flame','frostbolt','escape'];
+// potions and scrolls: only a couple of each until the shop restocks, after your next trip down
+const stapleLeft = b => { const st = S.shop && S.shop.stock; return st && st[b] !== undefined ? st[b] : BAL.shopStaples; };
 function stapleLvl(){ return Math.max(1, Math.ceil(shopLvl()/2)); }
 
 /* ============ describing affixes ============ */
@@ -4591,12 +4603,12 @@ function shopView(){
   let body = '';
   if(shopTab==='buy'){
     const sl = stapleLvl();
-    const staples = STAPLES.map(b => { const it = mk(b, sl); const p = itemValue(it);
-      return `<div class="row"><span class="ico">${ICON[IBASE[b].icon]}</span><span style="flex:1"><span class="nm">${IBASE[b].name}</span><br><span class="sub">Lv ${sl}, ${itemShort(it)}</span></span>
-      <button class="btn sm" data-act="buyStaple" data-arg="${b}" ${h.gold<p?'disabled':''}>${priceTag(p)}</button></div>`; }).join('');
+    const staples = STAPLES.map(b => { const it = mk(b, sl); const p = itemValue(it), left = stapleLeft(b);
+      return `<div class="row"><span class="ico">${ICON[IBASE[b].icon]}</span><span style="flex:1"><span class="nm">${IBASE[b].name}</span><br><span class="sub">Lv ${sl}, ${itemShort(it)} · ${left ? `${left} left` : 'sold out'}</span></span>
+      <button class="btn sm" data-act="buyStaple" data-arg="${b}" ${h.gold<p||!left?'disabled':''}>${left ? priceTag(p) : 'Sold out'}</button></div>`; }).join('');
     const wares = S.shop.items.length ? S.shop.items.map(it => itemRow(it, 'shopBuy', `<button class="btn sm" data-act="buy" data-arg="${it.uid}" ${h.gold<itemValue(it)?'disabled':''}>${priceTag(itemValue(it))}</button>`)).join('') : `<p class="empty-note">Sold out. Restock or come back after your next run.</p>`;
     body = `<h3 class="section-h">Upgrades <small class="sub">Permanent</small></h3><div class="rows">${perkRow('pack')}</div>
-      <h3 class="section-h">Always in stock</h3><div class="rows">${staples}</div>
+      <h3 class="section-h">Potions and scrolls</h3><p class="sub" style="margin-bottom:6px">A couple of each, restocked after every trip down.</p><div class="rows">${staples}</div>
       <h3 class="section-h">Today’s wares</h3><p class="sub" style="margin-bottom:6px">Tap an item to compare it with what you’re wearing.</p><div class="rows">${wares}</div>
       <div class="stack"><button class="btn" data-act="restock" ${h.gold<15?'disabled':''}>Restock wares for ${priceTag(15)}</button></div>
       ${full?'<p class="empty-note">Your bag is full. Sell something first.</p>':''}
@@ -5976,7 +5988,8 @@ function openChest(){
     ouch();
   }
   const L = r.depth + (fl.pre==='ancient' ? 1 : 0);
-  const items = [genItem(L)]; if(Math.random() < .6) items.push(genItem(L)); if(Math.random() < .3) items.push(genItem(L+1));
+  const items = [dropItem(L)]; if(Math.random() < .6) items.push(dropItem(L)); if(Math.random() < .3) items.push(dropItem(L+1));
+  for(let i = items.length - 1; i >= 0; i--) if(!items[i]) items.splice(i, 1);
   const gold = Math.max(1, Math.round(rand(8,16)*r.depth*(1+hs.gold/100)));
   S.hero.gold += gold;
   r.reward = {kind:'chest', xp:0, gold, name:'chest', trap};
@@ -6398,17 +6411,17 @@ function victory(){
   r.tookAll = false;
   const items = [];
   const ch = .45 + (m.rarity==='magic'?.15:m.rarity==='rare'?.35:0) + (m.champion?.3:0);
-  if(Math.random() < ch) items.push(genItem(m.lvl));
-  if((m.rarity==='rare'||m.champion) && Math.random() < .55) items.push(genItem(m.lvl+1));
+  if(Math.random() < ch) items.push(dropItem(m.lvl));
+  if((m.rarity==='rare'||m.champion) && Math.random() < .55) items.push(dropItem(m.lvl+1));
   if(Math.random() < .14*BAL.potionDrop) items.push(genItem(m.lvl,'potion'));
-  if(heroTal().extraDrop && Math.random() < .25) items.push(genItem(m.lvl));
+  if(heroTal().extraDrop && Math.random() < .25) items.push(dropItem(m.lvl));
   if(m.elite) items.unshift(rareItem(m.lvl + 1));
   if(m.boss){ items.unshift(rareItem(m.lvl + 2), rareItem(m.lvl + 2));
     const rec = bossRecord(), first = !rec[m.base]; rec[m.base] = rec[m.base] || {kills:0, first:new Date().toISOString().slice(0,10)}; rec[m.base].kills++; S.hero.bosses = S.hero.bosses || []; if(!S.hero.bosses.includes(m.base)) S.hero.bosses.push(m.base);
     if(first) setTimeout(() => toast(`${MONSTERS[m.base].name} is slain! A trophy for the Guild Hall, and a new title: ${MONSTERS[m.base].boss.title}.`), 700);
     if(m.base === 'edric') log('<b>The golden threads snap.</b> For a moment Edric’s eyes clear. “Is it winter yet?” he asks. “Tell Hobart I kept the fire lit on this side.” An iron key falls from his hand.');
     if(m.base === 'ember') log('<b>The hand closes on nothing.</b> The light in the door gutters down to a coal. It will open again, for someone else. Never again for you.'); }
-  r.loot = items;
+  r.loot = items.filter(Boolean);
   gainXp(xp);
   delete r.pb.evade; delete r.pb.surecrit;   // poison, burning, curses and buffs carry on after the fight
   save();
@@ -6690,17 +6703,17 @@ const ACT = {
   talentRespec: () => { const h = S.hero, c = talentRespecCost(); if(S.run || h.gold < c) return; let n = 0; for(const k in h.tal) n += h.tal[k]; h.tal = {}; h.keys = {}; h.tp = (h.tp||0) + n; h.gold -= c; h.hp = Math.min(h.hp, heroStats().maxhp); refreshBehindSheet(); toast(`${n} talent points returned, and your keystones can be chosen again.`); save(); updateHud(); rerenderTalents(); },
   shopTab: a => { shopTab = a; render(); },
   buy: a => { const f = findIn(S.shop.items, a); if(!f) return; const p = itemValue(f.it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(f.it)) return noRoom(f.it); S.hero.gold -= p; S.shop.items.splice(f.i,1); addToBag(f.it); closeSheet(); toast(`Bought ${itemName(f.it)}.`); save(); render(); },
-  buyStaple: a => { const it = mk(a, stapleLvl()); const p = itemValue(it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(it)) return noRoom(it); S.hero.gold -= p; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
+  buyStaple: a => { if(stapleLeft(a) < 1) return toast('Sold out until your next trip down.'); const it = mk(a, stapleLvl()); const p = itemValue(it); if(S.hero.gold < p) return toast('You can’t afford that.'); if(!roomFor(it)) return noRoom(it); S.hero.gold -= p; S.shop.stock = S.shop.stock || Object.fromEntries(STAPLES.map(x => [x, BAL.shopStaples])); S.shop.stock[a] = stapleLeft(a) - 1; addToBag(it); toast(`Bought ${itemName(it)}.`); save(); render(); },
   sell: a => { const list = listOf(a); const f = findIn(list, a); if(!f) return; if(f.it.leg) return toast('Nobody in Emberhold would buy it. Nobody should.'); const p = sellPrice(f.it); S.hero.gold += p; if((f.it.qty||1) > 1) f.it.qty--; else list.splice(f.i,1); closeSheet(); toast(`Sold for ${p} gold.`); save(); render(); },
   sellGear: () => { const gear = S.hero.bag.filter(isGear); const p = gear.reduce((a,it)=>a+sellPrice(it),0); S.hero.bag = S.hero.bag.filter(it => !isGear(it)); S.hero.gold += p; toast(`Sold ${gear.length} item${gear.length===1?'':'s'} for ${p} gold.`); save(); render(); },
-  restock: () => { if(S.hero.gold < 15) return; S.hero.gold -= 15; S.shop = genShop(); save(); render(); },
+  restock: () => { if(S.hero.gold < 15) return; S.hero.gold -= 15; const stock = S.shop.stock; S.shop = genShop(); if(stock) S.shop.stock = stock; save(); render(); },
   rest: () => { const c = restCost(); if(S.hero.gold < c) return; S.hero.gold -= c; S.hero.hp = heroStats().maxhp; toast('You sleep soundly. Health fully restored.'); save(); render(); },
   restFree: () => { if(S.stabled) return; S.stabled = true; const mx = heroStats().maxhp, back = hobCh() >= 3; S.hero.hp += back ? mx - S.hero.hp : Math.ceil((mx - S.hero.hp)/2); toast(back ? 'Hob lets you sleep in the back room. You wake up fully rested.' : 'The straw is itchy, but you feel better.'); save(); render(); },
   store: a => { const f = findIn(S.hero.bag, a); if(!f) return; S.hero.bag.splice(f.i,1); S.stash.push(f.it); closeSheet(); save(); render(); },
   retrieve: a => { const f = findIn(S.stash, a); if(!f) return; if(!roomFor(f.it)) return noRoom(f.it); S.stash.splice(f.i,1); addToBag(f.it); closeSheet(); save(); render(); },
   resetAsk: () => openSheet(`<div class="grab"></div><h3 class="sheet-title">Start over completely?</h3><p class="lead" style="margin-top:8px">This erases everything: your hero, the town’s progress, your stash and the Hall of Heroes.</p><div class="sheet-actions"><button class="btn" data-act="closeSheet">Keep playing</button><button class="btn primary" data-act="reset">Start over</button></div>`),
   openVault: () => { const r = R(), fl = r.floor, rm = fl.rooms[fl.cur]; if(rm.t!=='vault' || rm.done || !fl.hasKey) return;
-    rm.done = true; const L = r.depth + 1, items = [rareItem(L), genItem(L)]; if(Math.random() < .5) items.push(genItem(L, 'scroll'));
+    rm.done = true; const L = r.depth + 1, items = [rareItem(L), genItem(L)]; if(Math.random() < .5*BAL.scrollDrop) items.push(genItem(L, 'scroll'));
     const gold = Math.round(rand(20,35)*r.depth*(1+heroStats().gold/100)); S.hero.gold += gold;
     r.reward = {kind:'chest', xp:0, gold, name:'vault'}; r.loot = items; r.tookAll = false; r.phase = 'loot'; stats().chests++; save(); render(); },
   idolYes: () => { const r = R(), rm = r.floor.rooms[r.floor.cur]; if(rm.t!=='idol' || rm.done) return;
@@ -6795,7 +6808,7 @@ const ACT = {
     if(S.hero.gold < c || ((S.rep||{})[p.b]||0) < need) return;
     S.hero.gold -= c; S.perks = S.perks || {}; S.perks[a] = l+1;
     if(a==='drills') S.hero.points = (S.hero.points||0) + 1;
-    if(a==='favor') S.shop = genShop();
+    if(a==='favor'){ const stock = S.shop.stock; S.shop = genShop(); if(stock) S.shop.stock = stock; }
     if(a==='pouch' || a==='holster') packUp();
     toast(`${p.name} is now level ${l+1}.`); save(); render(); },
   acceptQuest: a => { const [b,id] = a.split('|'); const q = board(b).find(x => x.id===id); if(!q || q.status!=='offered') return; const cur = activeQuests()[0]; if(cur){ toast(`Finish or abandon “${cur.label}” first.`); return; } q.status = 'active'; q.have = 0; toast('Quest accepted. Progress counts when you make it back alive.'); save(); render(); if(sheetKind==='notice') openSheet(noticeSheet(),'notice'); },
