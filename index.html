@@ -1921,8 +1921,8 @@ const TRAITS = {
   zealot:{name:'Zealot',desc:'25% faster and 10% stronger.',short:'+25% Spd, +10% Dmg',mul:{spd:1.25,atk:1.1}},
   lifeleech:{name:'Life Leech',desc:'Heals for 40% of the damage it deals.',short:'+40% Leech',add:{lifesteal:40}},
   hex:{name:'Hex',desc:'Its hits can curse you, weakening your attacks.',short:'Cursing hits',flag:['hexhit']},
-  eldritch:{name:'Eldritch Blast',desc:'Its attacks ignore your armor.',short:'Ignores your armor',flag:['magichit']},
-  burninghands:{name:'Burning Hands',desc:'Its fire ignores your armor and burns you.',short:'Ignores armor, burns',flag:['magichit','venom']},
+  eldritch:{name:'Eldritch Blast',desc:'Its attacks go through most of your armor.',short:'Pierces your armor',flag:['magichit']},
+  burninghands:{name:'Burning Hands',desc:'Its fire goes through most of your armor and burns you.',short:'Pierces armor, burns',flag:['magichit','venom']},
   flurry:{name:'Flurry',desc:'Every normal attack is three strikes at half damage.',short:'3 strikes per attack',flag:['multi']},
   bloodlust:{name:'Bloodlust',desc:'Heals for 25% of the damage it deals.',short:'+25% Leech',add:{lifesteal:25}},
   scaledhide:{name:'Scaled Hide',desc:'Takes 20% less damage.',short:'−20% dmg taken',set:{hide:.8}},
@@ -1931,7 +1931,7 @@ const TRAITS = {
   stoneborn:{name:'Stoneborn',desc:'Takes 25% less damage but moves 10% slower.',short:'−25% dmg taken, −10% Spd',set:{hide:.75},mul:{spd:.9}},
   holylight:{name:'Blinding Light',desc:'Its hits are 10% stronger and can blind you.',short:'+10% Dmg, blinding hits',mul:{atk:1.1},flag:['flash']},
   /* ---- deep traits ---- */
-  stormcaller:{name:'Stormcaller',desc:'Its attacks ignore your armor and can blind you.',short:'Ignores armor, blinding hits',flag:['magichit','flash']},
+  stormcaller:{name:'Stormcaller',desc:'Its attacks go through most of your armor and can blind you.',short:'Pierces armor, blinding hits',flag:['magichit','flash']},
   chains:{name:'Bound in Chains',desc:'You start the fight bound and slowed, and its hits keep slowing you.',short:'Starts you slowed, slowing hits',flag:['snare','chill']},
   ancientscales:{name:'Ancient Scales',desc:'Takes 30% less damage, and +10% critical chance.',short:'−30% dmg taken, +10% Crit',set:{hide:.7},add:{crit:10}},
   overclocked:{name:'Overclocked',desc:'20% faster and 10% stronger.',short:'+20% Spd, +10% Dmg',mul:{spd:1.2,atk:1.1}},
@@ -1943,7 +1943,7 @@ const TRAITS = {
   disguised:{name:'Disguised',desc:'Looks like a puddle or a stone until it strikes: always strikes first.',short:'Strikes first',flag:['ambush']},
   bog:{name:'Bog',desc:'Its hits slow you, and it heals 3% every turn.',short:'Slowing hits, Regen 3%',flag:['chill'],add:{regen:3}},
   corrosive:{name:'Corrosive',desc:'Its hits ignore half your armor and corrode it.',short:'Ignores half armor, corrodes',flag:['pierce','corrode']},
-  pureacid:{name:'Pure Acid',desc:'Its attacks ignore your armor and corrode it.',short:'Ignores armor, corrodes',flag:['magichit','corrode']},
+  pureacid:{name:'Pure Acid',desc:'Its attacks go through most of your armor and corrode it.',short:'Pierces armor, corrodes',flag:['magichit','corrode']},
   dissolver:{name:'Dissolver',desc:'Its hits corrode your armor, and it takes 15% less damage.',short:'Corroding hits, −15% dmg taken',flag:['corrode'],set:{hide:.85}},
   resin:{name:'Hardening Resin',desc:'Hardens where it’s hit: takes 25% less damage.',short:'−25% dmg taken',set:{hide:.75}},
   toxicgoo:{name:'Toxic',desc:'Its hits poison you.',short:'Poison hits',flag:['venom']},
@@ -1963,16 +1963,16 @@ const TRAITS = {
   fleshy:{name:'Living Flesh',desc:'Regains 6% of its health every turn and heals for 20% of the damage it deals.',short:'Regen 6%, +20% Leech',add:{regen:6,lifesteal:20}},
   shapeshift:{name:'Shapeshifter',desc:'+15% dodge and +15% critical chance.',short:'+15% Dodge, +15% Crit',add:{dodge:15,crit:15}},
   memorythief:{name:'Memory Thief',desc:'Its hits can curse you, and each hit steals some of your gold.',short:'Cursing hits, steals gold',flag:['hexhit','steal']},
-  psychic:{name:'Psychic',desc:'Its attacks ignore your armor and can curse you.',short:'Ignores armor, cursing hits',flag:['magichit','hexhit']},
+  psychic:{name:'Psychic',desc:'Its attacks go through most of your armor and can curse you.',short:'Pierces armor, cursing hits',flag:['magichit','hexhit']},
   gibbering:{name:'Gibbering Mouths',desc:'The babbling weakens you for the first 3 turns, and every normal attack is three bites at half damage.',short:'Starts you weakened, 3 bites',flag:['stench','multi']},
   devour:{name:'Devour',desc:'Deals double damage when you’re below 30% health, and heals for 20% of the damage it deals.',short:'2× dmg when you’re low, +20% Leech',flag:['execute'],add:{lifesteal:20}},
   chaotic:{name:'Chaotic',desc:'Wildly unpredictable: +25% critical chance, and its hits can blind you.',short:'+25% Crit, blinding hits',add:{crit:25},flag:['flash']},
-  voidtouched:{name:'Void-touched',desc:'Its attacks ignore your armor, and it heals 3% every turn.',short:'Ignores armor, Regen 3%',flag:['magichit'],add:{regen:3}},
+  voidtouched:{name:'Void-touched',desc:'Its attacks go through most of your armor, and it heals 3% every turn.',short:'Pierces armor, Regen 3%',flag:['magichit'],add:{regen:3}},
   horror:{name:'Horror',desc:'The sight of it weakens you for the first 3 turns, and below half health it deals 35% more damage.',short:'Starts you weakened, rage',flag:['stench','rage']},
   abomination:{name:'Abomination',desc:'Has 30% more health, and its hits corrode your armor.',short:'+30% HP, corroding hits',mul:{hp:1.3},flag:['corrode']},
   putrid:{name:'Putrid',desc:'The stench weakens you for the first 3 turns, and its hits poison you for 5 turns.',short:'Starts you weakened, long poison',flag:['stench','venom','necro']},
-  abyssal:{name:'Abyssal',desc:'Its attacks ignore your armor, and below half health it deals 35% more damage.',short:'Ignores armor, rage',flag:['magichit','rage']},
-  unknowable:{name:'Unknowable',desc:'Its attacks ignore your armor, and the sight of it weakens you for the first 3 turns.',short:'Ignores armor, starts you weakened',flag:['magichit','stench']},
+  abyssal:{name:'Abyssal',desc:'Its attacks go through most of your armor, and below half health it deals 35% more damage.',short:'Pierces armor, rage',flag:['magichit','rage']},
+  unknowable:{name:'Unknowable',desc:'Its attacks go through most of your armor, and the sight of it weakens you for the first 3 turns.',short:'Pierces armor, starts you weakened',flag:['magichit','stench']},
   brood:{name:'Brood Mother',desc:'Has 30% more health and regains 6% every turn.',short:'+30% HP, Regen 6%',mul:{hp:1.3},add:{regen:6}},
   bottomless:{name:'Bottomless',desc:'Has 30% more health and heals for 30% of the damage it deals.',short:'+30% HP, +30% Leech',mul:{hp:1.3},add:{lifesteal:30}},
   crushingweight:{name:'Crushing Weight',desc:'Hits 35% harder but moves 15% slower.',short:'+35% Dmg, −15% Spd',mul:{atk:1.35,spd:.85}},
@@ -1992,7 +1992,7 @@ const TRAITS = {
   urgent:{name:'Urgent Warning',desc:'Always strikes first.',short:'Strikes first',flag:['ambush']},
   lurker:{name:'Lurker',desc:'Always strikes first, and +10% dodge.',short:'Strikes first, +10% Dodge',flag:['ambush'],add:{dodge:10}},
   restless:{name:'Restless Dead',desc:'Its cold touch slows you, and +10% dodge.',short:'Slowing hits, +10% Dodge',flag:['chill'],add:{dodge:10}},
-  deathwail:{name:'Death Wail',desc:'Her wail weakens you for the first 3 turns, and her attacks ignore your armor.',short:'Starts you weakened, ignores armor',flag:['stench','magichit']},
+  deathwail:{name:'Death Wail',desc:'Her wail weakens you for the first 3 turns, and her attacks go through most of your armor.',short:'Starts you weakened, pierces armor',flag:['stench','magichit']},
   guardianward:{name:'Warding Light',desc:'Takes 20% less damage and heals 3% every turn.',short:'−20% dmg taken, Regen 3%',set:{hide:.8},add:{regen:3}},
   nightmare:{name:'Nightmare',desc:'You start the fight weakened and slowed.',short:'Starts you weakened and slowed',flag:['stench','snare']},
   hunger:{name:'Endless Hunger',desc:'Heals for 45% of the damage it deals.',short:'+45% Leech',add:{lifesteal:45}},
@@ -2006,12 +2006,12 @@ const TRAITS = {
   grudge:{name:'Grudge',desc:'Its hits can curse you, and below half health it deals 35% more damage.',short:'Cursing hits, rage',flag:['hexhit','rage']},
   barrowborn:{name:'Barrow-born',desc:'Takes 25% less damage, and its icy hits slow you.',short:'−25% dmg taken, slowing hits',set:{hide:.75},flag:['chill']},
   blink:{name:'Blink',desc:'Always strikes first, and +15% dodge.',short:'Strikes first, +15% Dodge',flag:['ambush'],add:{dodge:15}},
-  pact:{name:'Old Pact',desc:'Its attacks ignore your armor, and it carries double gold.',short:'Ignores armor, +100% Gold',flag:['magichit'],mul:{gold:2}},
+  pact:{name:'Old Pact',desc:'Its attacks go through most of your armor, and it carries double gold.',short:'Pierces armor, +100% Gold',flag:['magichit'],mul:{gold:2}},
   inhuman:{name:'Inhuman',desc:'Hits 20% harder and takes 15% less damage.',short:'+20% Dmg, −15% dmg taken',mul:{atk:1.2},set:{hide:.85}},
   wighttouch:{name:'Wight’s Touch',desc:'Heals for 30% of the damage it deals, and its touch slows you.',short:'+30% Leech, slowing hits',add:{lifesteal:30},flag:['chill']},
   reaper:{name:'Names the Dead',desc:'Deals double damage when you’re below 30% health, and +15% critical chance.',short:'2× dmg when you’re low, +15% Crit',flag:['execute'],add:{crit:15}},
-  soultoll:{name:'Soul Toll',desc:'Its attacks ignore your armor, and each hit takes some of your gold as its fee.',short:'Ignores armor, steals gold',flag:['magichit','steal']},
-  hellfire:{name:'Hellfire',desc:'Its attacks ignore your armor and set you burning.',short:'Ignores armor, burning hits',flag:['magichit','burn']},
+  soultoll:{name:'Soul Toll',desc:'Its attacks go through most of your armor, and each hit takes some of your gold as its fee.',short:'Pierces armor, steals gold',flag:['magichit','steal']},
+  hellfire:{name:'Hellfire',desc:'Its attacks go through most of your armor and set you burning.',short:'Pierces armor, burning hits',flag:['magichit','burn']},
 
   swornshield:{name:'Sworn Shield',desc:'Takes 20% less damage.',short:'−20% dmg taken',set:{hide:.8}},
   dreadaura:{name:'Dread Aura',desc:'Weakens you for the first 3 turns and heals for 20% of the damage it deals.',short:'Starts you weakened, +20% Leech',flag:['stench'],add:{lifesteal:20}},
@@ -2020,7 +2020,7 @@ const TRAITS = {
   brace:{name:'Set Pike',desc:'Reflects 20% of the damage you deal back at you.',short:'20% Thorns',add:{thorns:20}},
   bladework:{name:'Bladework',desc:'+15% dodge and +15% critical chance.',short:'+15% Dodge, +15% Crit',add:{dodge:15,crit:15}},
   tricks:{name:'Bag of Tricks',desc:'+20% dodge, and its hits can blind you.',short:'+20% Dodge, blinding hits',add:{dodge:20},flag:['flash']},
-  arcanebolt:{name:'Arcane Bolt',desc:'Its attacks ignore your armor.',short:'Ignores your armor',flag:['magichit']},
+  arcanebolt:{name:'Arcane Bolt',desc:'Its attacks go through most of your armor.',short:'Pierces your armor',flag:['magichit']},
   divine:{name:'Divine Grace',desc:'Heals 8% of its health every turn.',short:'Regen 8%/turn',add:{regen:8}},
   youngflame:{name:'Young Flame',desc:'Its hits set you burning.',short:'Burning hits',flag:['burn']},
   venomtail:{name:'Venom Tail',desc:'Its hits poison you twice as hard.',short:'Strong poison hits',flag:['venom','venom2']},
@@ -2540,6 +2540,9 @@ function applyMods(s, a, scale=1){
 const TIER_REF = {hp:[0,14,19,26,29,39,43,64,93,98,100,125,150], atk:[0,4,5,7,9,10,11,14,15,18,18,20,22], def:[0,1,2,2,3,3,5,7,9,9,9,10,12]};
 const TIER_MID = {hp:34, atk:9, def:3};
 const OVER_K = .13;   // the most each level over yours can add to a monster's health and damage, once you're level 20+   // the common middle every monster's base stats are pulled toward
+// magic goes through most armor, both ways: against spellcasting monsters' attacks and staff hits, armor counts for only this much
+const MAGIC_ARMOR = .35;
+const DEEP_FROM = 12, DEEP_HP = .06, DEEP_ATK = .02;
 function monStats(m){
   const b = MONSTERS[m.base], L = m.lvl;
   const s = {hp:b.hp*(1+.3*(L-1)), atk:b.atk*(1+.2*(L-1)), def:b.def*(1+.2*(L-1))+(L-1)*.4, spd:b.spd, dodge:b.dodge||0, crit:5, acc:0,
@@ -2554,6 +2557,12 @@ function monStats(m){
       s.hp *= fh; s.atk *= fa; s.def *= fd;
       const k = Math.sqrt(fh*fa); s.xp *= k; s.gold *= Math.pow(k, .7);
     }
+  }
+  { // deep growth: past level 12, monsters gain extra health and some damage each level. Heroes' damage grows
+    // faster than linearly (attribute points multiply ever-better weapons), so plain level growth falls behind.
+    // It follows the floor, not the monster's level, so a doom's or champion's bonus levels don't stack on top.
+    const run = typeof S !== 'undefined' && S && S.run, D = run && run.depth ? run.depth + (run.abyss ? ABYSS_LVL : 0) + 1 : L;
+    const d = Math.max(0, Math.min(L, D) - DEEP_FROM); s.hp *= 1 + DEEP_HP*d; s.atk *= 1 + DEEP_ATK*d;
   }
   { // past level 14, each level a monster has over you adds extra health and damage, so going deeper than
     // your level stays dangerous at high levels too (plain level growth adds less and less per level)
@@ -2714,7 +2723,7 @@ function kindName(it){
 function statText(k, v){ if(k==='regen' && v<0) return `Lose ${-v}% health each turn`; return `${sgn(v)}${PCT.has(k)?'%':''} ${ILAB[k]||k}`; }
 function itemShort(it){
   const s = itemStats(it), k = IBASE[it.base].kind;
-  if(k==='weapon') return `${s.atk} damage${s.magic?', ignores armor':''}`;
+  if(k==='weapon') return `${s.atk} damage${s.magic?', pierces armor':''}`;
   if(k==='shield') return `${s.def||0} armor, ${s.block||0}% block`;
   if(ARMOR.has(k) && s.def) return `${s.def} armor`;
   if(k==='potion') return IBASE[it.base].brew ? brewSummary(s) : `Heals ${s.heal}`;
@@ -4817,14 +4826,14 @@ function statBox(label, val){ return `<div class="stat"><span>${label}</span><b>
 function heroStatLine(hs){
   const h = S.hero, parts = [['Health',`${h.hp}/${hs.maxhp}`],['Damage', hs.atk + (hs.magic?'*':'')],['Armor',hs.def],['Speed',hs.spd],['Crit',hs.crit+'%'],['Dodge',hs.dodge+'%']];
   for(const [k,l,u] of [['block','Block','%'],['lifesteal','Leech','%'],['thorns','Reflect','%'],['regen','Regen','%'],['fire','Fire','+'],['spell','Spell','%'],['gold','Gold find','%'],['xp','Exp','%']]) if(hs[k]) parts.push([l, u==='+' ? '+'+hs[k] : hs[k]+'%']);
-  return `<p class="statline" data-act="stats" role="button" aria-label="Open character stats">${parts.map(([l,v]) => `<span>${l} <b>${v}</b></span>`).join('')}</p>${hs.magic?'<p class="sub">* Your staff hits with spell power and ignores armor.</p>':''}`;
+  return `<p class="statline" data-act="stats" role="button" aria-label="Open character stats">${parts.map(([l,v]) => `<span>${l} <b>${v}</b></span>`).join('')}</p>${hs.magic?'<p class="sub">* Your staff hits with spell power and goes through most armor.</p>':''}`;
 }
 function heroStatGrid(hs){
   const h = S.hero;
   const rows = [statBox('Health',`${h.hp}/${hs.maxhp}`), statBox('Damage', hs.atk + (hs.magic?'*':'')), statBox('Armor',hs.def), statBox('Speed',hs.spd), statBox('Critical',hs.crit+'%'), statBox('Dodge',hs.dodge+'%')];
   const extra = [['block','Block','%'],['lifesteal','Life steal','%'],['thorns','Reflect','%'],['regen','Regen','%'],['fire','Fire','+'],['spell','Spell','%'],['gold','Gold find','%'],['xp','Exp bonus','%']];
   for(const [k,l,u] of extra) if(hs[k]) rows.push(statBox(l, u==='+' ? '+'+hs[k] : hs[k]+'%'));
-  return `<div class="statgrid">${rows.join('')}</div>${hs.magic?'<p class="sub">* Your staff hits with spell power and ignores armor.</p>':''}`;
+  return `<div class="statgrid">${rows.join('')}</div>${hs.magic?'<p class="sub">* Your staff hits with spell power and goes through most armor.</p>':''}`;
 }
 function bagSheet(){
   const h = S.hero, hs = heroStats();
@@ -4880,7 +4889,7 @@ function itemCard(it, title){
     for(const f of ['burn','venomS','weakM','sunder','holy']) if(s[f]) base.push(`<li>${IFLAG[f]}</li>`);
   } else for(const [k,l] of order) if(fin[k] !== undefined && (s[k] !== undefined)) base.push(`<li>${l} ${k==='spd'?sgn(fin[k]):fin[k]}${PCT.has(k)?'%':''}</li>`);
   if(fin.escape) base.push('<li>Escape any fight</li>');
-  if(fin.magic) base.push('<li class="up">Ignores armor</li>');
+  if(fin.magic) base.push('<li class="up">Goes through most armor</li>');
   if(b.two) base.push('<li>Uses both hands</li>');
   if(it.leg) base.push(`<li class="up">${LEGENDS[it.leg].power}</li>`);
   const aff = [it.pre?['Prefix',IPRE[it.pre]]:null, it.suf?['Suffix',ISUF[it.suf]]:null].filter(Boolean).map(([kind,a]) =>
@@ -4895,7 +4904,7 @@ function swapDelta(it){
   const slot = IBASE[it.base].kind, a = heroStats(), b = heroStatsWith(slot, it);
   const lines = [];
   for(const [k,l] of STAT_ROWS){ const d = b[k]-a[k]; if(d) lines.push(`<li class="${d>0?'up':'down'}">${l} ${a[k]}→${b[k]}</li>`); }
-  if(a.magic !== b.magic) lines.push(`<li class="${b.magic?'up':'down'}">${b.magic?'Attacks ignore armor':'Attacks no longer ignore armor'}</li>`);
+  if(a.magic !== b.magic) lines.push(`<li class="${b.magic?'up':'down'}">${b.magic?'Attacks go through most armor':'Attacks no longer go through armor'}</li>`);
   if(a.venom !== b.venom) lines.push(`<li class="${b.venom?'up':'down'}">${b.venom?'Hits poison':'Hits no longer poison'}</li>`);
   const h = S.hero, notes = [];
   if(slot==='weapon' && IBASE[it.base].two && h.equip.shield) notes.push(`Your ${itemName(h.equip.shield)} goes to your bag.`);
@@ -5045,7 +5054,7 @@ function monSheet(m){
     <p class="flavor">${b.flavor}</p>
     ${b.trait?`<div class="affix trait"><h4>${TRAITS[b.trait].name}<small>Species trait</small></h4><ul><li class="${TRAITS[b.trait].good?'up':'down'}">${TRAITS[b.trait].desc}</li></ul></div>`:''}
     ${isOoze(m)?`<div class="affix trait"><h4>Amorphous<small>Every ooze</small></h4><ul><li class="down">Weapon hits deal 20% less damage.</li><li class="up">Slow, and never dodges.</li><li class="up">Flame and Frost scrolls deal 50% more damage.</li></ul></div>`:''}
-    ${isSpirit(m)?`<div class="affix trait"><h4>Incorporeal<small>Every spirit</small></h4><ul><li class="down">Very hard to hit with weapons.</li><li class="up">Scrolls never miss it, and Holy scrolls deal double damage.</li><li class="up">Weapons that ignore armor halve its dodge.${heroStats().magic ? ' Yours does.' : ''}</li></ul></div>`:''}
+    ${isSpirit(m)?`<div class="affix trait"><h4>Incorporeal<small>Every spirit</small></h4><ul><li class="down">Very hard to hit with weapons.</li><li class="up">Scrolls never miss it, and Holy scrolls deal double damage.</li><li class="up">Staves halve its dodge.${heroStats().magic ? ' Yours does.' : ''}</li></ul></div>`:''}
     <div class="statgrid">${statBox('Health',`${Math.max(0,m.hp)}/${ms.hp}`)}${statBox('Damage',Math.round(ms.atk))}${statBox('Armor',Math.round(ms.def))}${statBox('Speed',Math.round(ms.spd))}${statBox('Dodge',Math.round(monDodge(m, ms))+'%')}${statBox('Critical',Math.round(ms.crit)+'%')}</div>
     ${m.champion?`<div class="affix"><h4>Champion<small>Floor guardian</small></h4><ul><li class="down">+35% health</li><li class="down">+15% damage</li><li class="up">+80% experience and gold</li></ul></div>`:''}
     <div class="r-${m.rarity}">${blocks}</div>
@@ -6138,7 +6147,7 @@ function heroStrike(o={}){
   let mult = o.mult || 1;
   if(o.skill || (sure && h.cls==='rogue')) mult *= 1 + (TL.skillDmgPct||0)/100;
   if(o.spell && !hs.magic) mult *= 1 + hs.spell/300;   // a staff already hits with spell power
-  let dmg = calcDmg(heroAtk()*mult, (hs.magic || o.pierce) ? 0 : monDef());
+  let dmg = calcDmg(heroAtk()*mult, o.pierce ? 0 : monDef()*(hs.magic ? MAGIC_ARMOR : 1));
   const crit = sure || Math.random()*100 < hs.crit; if(crit) dmg = Math.round(dmg*(1.75 + (TL.critDmg||0)/100));
   if(sure) delete pb.surecrit;
   let bonus = 0;
@@ -6208,7 +6217,7 @@ function monAttack(mult=1, ignoreArmor=false){
   if(Math.random()*100 < hs.dodge - ms.acc){ log(`You dodge ${short(m)}.`); floatNum('Dodged','hero','miss'); return 0; }
   if(ms.execute && S.hero.hp < hs.maxhp*.3){ mult *= 2; log(`${cap(short(m))} sees you falter.`); }
   const taken = (hasBoon('bloodpact') ? 1.15 : 1) * (hasBoon('leech') ? 1.1 : 1) * (1 - mastery(m.base).guard/100) * (1 - (TL.dmgTakenPct||0)/100);
-  let dmg = calcDmgDown(ms.atk*mult*(r.mb.rally?1.3:1)*(r.mb.weak?.7:1)*taken, (ignoreArmor||ms.magichit) ? 0 : heroDef()*(ms.pierce?.5:1), armorK(m.lvl));
+  let dmg = calcDmgDown(ms.atk*mult*(r.mb.rally?1.3:1)*(r.mb.weak?.7:1)*taken, ignoreArmor ? 0 : heroDef()*(ms.pierce?.5:1)*(ms.magichit?MAGIC_ARMOR:1), armorK(m.lvl));
   const crit = Math.random()*100 < ms.crit; if(crit) dmg = Math.floor(dmg*1.5);
   const blocked = Math.random()*100 < hs.block;
   if(blocked){ dmg = Math.max(0, Math.floor(dmg*.3)); if(TL.blockHealPct){ const v = Math.min(hs.maxhp - S.hero.hp, Math.round(hs.maxhp*TL.blockHealPct/100)); if(v > 0){ S.hero.hp += v; floatNum('+'+v,'hero','heal'); } } }
@@ -6227,7 +6236,7 @@ function monAttack(mult=1, ignoreArmor=false){
   if(TL.secondWind && !r.pb.swUsed && S.hero.hp > 0 && S.hero.hp < hs.maxhp*.3){ r.pb.swUsed = true; const v = Math.round(hs.maxhp*TL.secondWind/100); S.hero.hp = Math.min(hs.maxhp, S.hero.hp + v); floatNum('+'+v,'hero','heal'); log(`<b>Second wind!</b> You recover ${v}.`); }
   return Math.max(dmg, blocked ? 1 : 0);
 }
-/* Spirits are incorporeal: weapons that ignore armor find them twice as easily. */
+/* Spirits are incorporeal: staves (magic weapons) find them twice as easily. */
 const isSpirit = m => MONSTERS[m.base].fam==='spirit';
 const isOoze = m => MONSTERS[m.base].fam==='ooze';
 function monDodge(m, ms){ const r = R(), d = Math.min(75, ms.dodge + (r && r.mb && r.mb.camo ? 40 : 0)); return isSpirit(m) && heroStats().magic ? d/2 : d; }   // never more than 75%
